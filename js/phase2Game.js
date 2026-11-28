@@ -104,6 +104,25 @@
   };
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // A Fase 2 usa o mesmo mundo lógico e o mesmo perfil de escala da Fase 1.
+  // No mobile a escala permanece 1; no desktop o Canvas aplica a escala global.
+  function getWorldScale() {
+    return window.ONREDWorld && typeof window.ONREDWorld.getScale === "function"
+      ? window.ONREDWorld.getScale()
+      : 1;
+  }
+
+  function getWorldWidth() {
+    return window.ONREDWorld && typeof window.ONREDWorld.getWorld === "function"
+      ? window.ONREDWorld.getWorld().width
+      : window.innerWidth;
+  }
+
+  function getWorldHeight() {
+    return window.ONREDWorld && typeof window.ONREDWorld.getWorld === "function"
+      ? window.ONREDWorld.getWorld().height
+      : window.innerHeight;
+  }
   const rand = (a, b) => a + Math.random() * (b - a);
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const circleHit = (a, ar, b, br) => dist(a, b) <= ar + br;
@@ -112,8 +131,8 @@
     let side = "left";
     try { side = localStorage.getItem("onRedJoystickSide") === "right" ? "right" : "left"; } catch (_) {}
     joystick.side = side;
-    joystick.baseX = side === "right" ? innerWidth - 115 : 115;
-    joystick.baseY = innerHeight - 115;
+    joystick.baseX = side === "right" ? getWorldWidth() - 115 : 115;
+    joystick.baseY = getWorldHeight() - 115;
     if (!joystick.active) {
       joystick.knobX = joystick.baseX;
       joystick.knobY = joystick.baseY;
@@ -123,15 +142,16 @@
   function updateButtonPosition() {
     button.x = joystick.side === "right"
       ? button.margin
-      : innerWidth - button.margin - button.size;
-    button.y = innerHeight - button.margin - button.size;
+      : getWorldWidth() - button.margin - button.size;
+    button.y = getWorldHeight() - button.margin - button.size;
   }
 
   function getCanvasPosition(event) {
     const rect = canvas.getBoundingClientRect();
+    const scale = getWorldScale();
     return {
-      x: (event.clientX - rect.left) * (innerWidth / (rect.width || innerWidth)),
-      y: (event.clientY - rect.top) * (innerHeight / (rect.height || innerHeight))
+      x: (event.clientX - rect.left) / scale,
+      y: (event.clientY - rect.top) / scale
     };
   }
 
@@ -202,8 +222,8 @@
     state.weaknessParticles = [];
     state.invuln = 1.2;
     state.shieldHitsRemaining = 0;
-    state.x = innerWidth / 2;
-    state.y = innerHeight / 2;
+    state.x = getWorldWidth() / 2;
+    state.y = getWorldHeight() / 2;
     state.vx = 0;
     state.vy = 0;
     state.knockbackTime = 0;
@@ -370,8 +390,8 @@
     state.lives = 1;
     state.hp = Math.min(50, TUNING.maxHP);
     state.invuln = 2;
-    state.x = clamp(innerWidth / 2, TUNING.playerRadius, innerWidth - TUNING.playerRadius);
-    state.y = clamp(innerHeight / 2, TUNING.playerRadius, innerHeight - TUNING.playerRadius);
+    state.x = clamp(getWorldWidth() / 2, TUNING.playerRadius, getWorldWidth() - TUNING.playerRadius);
+    state.y = clamp(getWorldHeight() / 2, TUNING.playerRadius, getWorldHeight() - TUNING.playerRadius);
     state.vx = 0;
     state.vy = 0;
     state.knockbackTime = 0;
@@ -427,8 +447,8 @@
   function spawnSaw() {
     const side = Math.floor(Math.random() * 4);
     const pad = TUNING.sawRadius + 8;
-    const x = side === 0 ? pad : side === 1 ? innerWidth - pad : rand(pad, innerWidth - pad);
-    const y = side === 2 ? pad : side === 3 ? innerHeight - pad : rand(pad, innerHeight - pad);
+    const x = side === 0 ? pad : side === 1 ? getWorldWidth() - pad : rand(pad, getWorldWidth() - pad);
+    const y = side === 2 ? pad : side === 3 ? getWorldHeight() - pad : rand(pad, getWorldHeight() - pad);
     const roleOrder = ["chase", "intercept", "chase", "flank", "chase", "intercept", "chase", "flank", "chase", "intercept"];
     const roleIndex = state.sawRoleIndex++ % roleOrder.length;
     state.saws.push({
@@ -448,8 +468,8 @@
   function spawnZone() {
     const margin = 48;
     state.zones.push({
-      x: rand(margin, Math.max(margin, innerWidth - margin)),
-      y: rand(85, Math.max(85, innerHeight - 75)),
+      x: rand(margin, Math.max(margin, getWorldWidth() - margin)),
+      y: rand(85, Math.max(85, getWorldHeight() - 75)),
       r: 22, life: 10, pulse: rand(0, 6.28)
     });
     if (state.zones.length > 4) state.zones.shift();
@@ -458,8 +478,8 @@
   function spawnMerge() {
     const margin = 45;
     state.merges.push({
-      x: rand(margin, Math.max(margin, innerWidth - margin)),
-      y: rand(80, Math.max(80, innerHeight - 55)),
+      x: rand(margin, Math.max(margin, getWorldWidth() - margin)),
+      y: rand(80, Math.max(80, getWorldHeight() - 55)),
       r: 9, life: 13, pulse: rand(0, 6.28)
     });
     if (state.merges.length > 3) state.merges.shift();
@@ -470,16 +490,16 @@
     if (state.lasers.length >= maxLasers) return;
     const moving = Math.hypot(state.vx, state.vy) > 35;
     const leadTime = 0.62;
-    const projectedX = clamp(state.x + (moving ? state.vx * leadTime : 0), 24, innerWidth - 24);
-    const projectedY = clamp(state.y + (moving ? state.vy * leadTime : 0), 24, innerHeight - 24);
+    const projectedX = clamp(state.x + (moving ? state.vx * leadTime : 0), 24, getWorldWidth() - 24);
+    const projectedY = clamp(state.y + (moving ? state.vy * leadTime : 0), 24, getWorldHeight() - 24);
     // O feixe aparece à frente do deslocamento dominante do jogador.
     const axis = moving
       ? (Math.abs(state.vx) >= Math.abs(state.vy) ? "v" : "h")
       : (Math.random() < 0.5 ? "h" : "v");
-    const span = axis === "h" ? innerWidth : innerHeight;
+    const span = axis === "h" ? getWorldWidth() : getWorldHeight();
     const at = axis === "h"
-      ? clamp(projectedY, 70, innerHeight - 70)
-      : clamp(projectedX, 70, innerWidth - 70);
+      ? clamp(projectedY, 70, getWorldHeight() - 70)
+      : clamp(projectedX, 70, getWorldWidth() - 70);
     // A brecha fica deslocada da trajetória prevista, exigindo uma mudança de rota.
     const safeOffset = Math.min(175, span * 0.22);
     const side = Math.random() < 0.5 ? -1 : 1;
@@ -500,10 +520,10 @@
       const targetX = state.x, targetY = state.y;
       let x = 0, y = 0;
       const radius = 11;
-      if (side === 0) { x = radius; y = rand(radius, innerHeight - radius); }
-      else if (side === 1) { x = innerWidth - radius; y = rand(radius, innerHeight - radius); }
-      else if (side === 2) { x = rand(radius, innerWidth - radius); y = radius; }
-      else { x = rand(radius, innerWidth - radius); y = innerHeight - radius; }
+      if (side === 0) { x = radius; y = rand(radius, getWorldHeight() - radius); }
+      else if (side === 1) { x = getWorldWidth() - radius; y = rand(radius, getWorldHeight() - radius); }
+      else if (side === 2) { x = rand(radius, getWorldWidth() - radius); y = radius; }
+      else { x = rand(radius, getWorldWidth() - radius); y = getWorldHeight() - radius; }
       const dx = targetX - x, dy = targetY - y;
       const length = Math.hypot(dx, dy) || 1;
       state.pingPongs.push({ x, y, vx: dx / length * TUNING.pingPongSpeed,
@@ -517,8 +537,8 @@
     const chosen = effects[Math.floor(Math.random() * effects.length)];
     if (chosen === "gravity") {
       state.effects.gravity = TUNING.gravityDuration;
-      state.gravityPoint = { x: rand(innerWidth * 0.25, innerWidth * 0.75),
-        y: rand(innerHeight * 0.25, innerHeight * 0.75) };
+      state.gravityPoint = { x: rand(getWorldWidth() * 0.25, getWorldWidth() * 0.75),
+        y: rand(getWorldHeight() * 0.25, getWorldHeight() * 0.75) };
       state.message = "GRAVIDADE · SERRAS ATRAÍDAS";
     } else if (chosen === "ghost") {
       state.effects.ghost = TUNING.ghostDuration;
@@ -570,8 +590,8 @@
         ball.x += ball.vx * stepDt;
         ball.y += ball.vy * stepDt;
         let bounced = false;
-        const minX = ball.r, maxX = innerWidth - ball.r;
-        const minY = ball.r, maxY = innerHeight - ball.r;
+        const minX = ball.r, maxX = getWorldWidth() - ball.r;
+        const minY = ball.r, maxY = getWorldHeight() - ball.r;
         if (ball.x < minX) {
           ball.x = minX;
           ball.vx = Math.abs(ball.vx);
@@ -712,8 +732,8 @@
   function beginBoss() {
     if (state.boss) return;
     state.boss = {
-      x: innerWidth / 2,
-      y: Math.max(105, innerHeight * 0.24),
+      x: getWorldWidth() / 2,
+      y: Math.max(105, getWorldHeight() * 0.24),
       r: 76,
       hp: TUNING.bossHP,
       maxHP: TUNING.bossHP,
@@ -815,8 +835,8 @@
         } else if (saw.role === "intercept") {
           // Interceptadores miram um ponto à frente da trajetória atual do jogador.
           const lead = 0.72;
-          targetX = clamp(state.x + state.vx * lead, saw.r + 12, innerWidth - saw.r - 12);
-          targetY = clamp(state.y + state.vy * lead, saw.r + 12, innerHeight - saw.r - 12);
+          targetX = clamp(state.x + state.vx * lead, saw.r + 12, getWorldWidth() - saw.r - 12);
+          targetY = clamp(state.y + state.vy * lead, saw.r + 12, getWorldHeight() - saw.r - 12);
         } else if (saw.role === "flank") {
           // Flanqueadores procuram uma posição lateral, sem convergir para o mesmo ponto.
           const toPlayerX = state.x - saw.x;
@@ -825,8 +845,8 @@
           const sideX = -toPlayerY / toPlayerLength;
           const sideY = toPlayerX / toPlayerLength;
           const offset = 145 + (saw.roleOffset % 3) * 28;
-          targetX = clamp(state.x + sideX * offset * saw.flankSide, saw.r + 12, innerWidth - saw.r - 12);
-          targetY = clamp(state.y + sideY * offset * saw.flankSide, saw.r + 12, innerHeight - saw.r - 12);
+          targetX = clamp(state.x + sideX * offset * saw.flankSide, saw.r + 12, getWorldWidth() - saw.r - 12);
+          targetY = clamp(state.y + sideY * offset * saw.flankSide, saw.r + 12, getWorldHeight() - saw.r - 12);
         }
 
         const dx = targetX - saw.x;
@@ -880,10 +900,10 @@
           if (length < min) {
             const push = (min - length) * 0.55;
             const nx = dx / length, ny = dy / length;
-            a.x = clamp(a.x - nx * push, a.r, innerWidth - a.r);
-            a.y = clamp(a.y - ny * push, a.r, innerHeight - a.r);
-            b.x = clamp(b.x + nx * push, b.r, innerWidth - b.r);
-            b.y = clamp(b.y + ny * push, b.r, innerHeight - b.r);
+            a.x = clamp(a.x - nx * push, a.r, getWorldWidth() - a.r);
+            a.y = clamp(a.y - ny * push, a.r, getWorldHeight() - a.r);
+            b.x = clamp(b.x + nx * push, b.r, getWorldWidth() - b.r);
+            b.y = clamp(b.y + ny * push, b.r, getWorldHeight() - b.r);
           }
         }
       }
@@ -930,8 +950,8 @@
       if (boss.dashTimer <= 0) {
         // O segundo corte recalcula a mira usando o deslocamento recente do jogador.
         const leadScale = dt > 0 ? TUNING.bossCrossLead / dt : 0;
-        const targetX = clamp(state.x + (state.x - previousPlayerX) * leadScale, 24, innerWidth - 24);
-        const targetY = clamp(state.y + (state.y - previousPlayerY) * leadScale, 24, innerHeight - 24);
+        const targetX = clamp(state.x + (state.x - previousPlayerX) * leadScale, 24, getWorldWidth() - 24);
+        const targetY = clamp(state.y + (state.y - previousPlayerY) * leadScale, 24, getWorldHeight() - 24);
         const aimX = targetX - boss.x;
         const aimY = targetY - boss.y;
         const aimLength = Math.hypot(aimX, aimY) || 1;
@@ -952,12 +972,12 @@
       // Ricochete físico e previsível: inverte apenas os eixos que tocaram a parede.
       // A trajetória fica legível e o jogador consegue antecipar o próximo avanço.
       const hitLeft = boss.x < boss.r;
-      const hitRight = boss.x > innerWidth - boss.r;
+      const hitRight = boss.x > getWorldWidth() - boss.r;
       const hitTop = boss.y < boss.r;
-      const hitBottom = boss.y > innerHeight - boss.r;
+      const hitBottom = boss.y > getWorldHeight() - boss.r;
       if (hitLeft || hitRight || hitTop || hitBottom) {
-        boss.x = clamp(boss.x, boss.r, innerWidth - boss.r);
-        boss.y = clamp(boss.y, boss.r, innerHeight - boss.r);
+        boss.x = clamp(boss.x, boss.r, getWorldWidth() - boss.r);
+        boss.y = clamp(boss.y, boss.r, getWorldHeight() - boss.r);
         if (hitLeft || hitRight) boss.dashVX = -boss.dashVX;
         if (hitTop || hitBottom) boss.dashVY = -boss.dashVY;
         const dashSpeed = Math.hypot(boss.dashVX, boss.dashVY) || TUNING.bossDashSpeed;
@@ -1124,8 +1144,8 @@
       state.vx = (ix / inputLength) * TUNING.playerSpeed;
       state.vy = (iy / inputLength) * TUNING.playerSpeed;
     }
-    state.x = clamp(state.x + state.vx * dt, TUNING.playerRadius, innerWidth - TUNING.playerRadius);
-    state.y = clamp(state.y + state.vy * dt, TUNING.playerRadius, innerHeight - TUNING.playerRadius);
+    state.x = clamp(state.x + state.vx * dt, TUNING.playerRadius, getWorldWidth() - TUNING.playerRadius);
+    state.y = clamp(state.y + state.vy * dt, TUNING.playerRadius, getWorldHeight() - TUNING.playerRadius);
     if (!dashActiveThisFrame) {
       if (state.knockbackTime > 0) {
         state.knockbackTime = Math.max(0, state.knockbackTime - dt);
@@ -1249,7 +1269,7 @@
     const start = laser.gapCenter - halfGap;
     const end = laser.gapCenter + halfGap;
     const horizontal = laser.axis === "h";
-    const span = horizontal ? innerWidth : innerHeight;
+    const span = horizontal ? getWorldWidth() : getWorldHeight();
     const pulse = 0.82 + Math.sin(state.time * 34 + laser.at * 0.03) * 0.18;
 
     const drawSegments = (callback) => {
@@ -1443,7 +1463,7 @@
   }
 
   function draw() {
-    const w = innerWidth, h = innerHeight;
+    const w = getWorldWidth(), h = getWorldHeight();
     ctx.clearRect(0, 0, w, h);
 
     // Mesmo fundo hexagonal da Fase 1, preservando a identidade visual.
@@ -1808,14 +1828,14 @@
   }
 
   function syncCanvasForPhaseTwo() {
-    // Mantém o mesmo referencial de viewport usado pela Fase 1.
-    // Em mobile, a área CSS deve acompanhar innerHeight em pixels,
-    // não 100vh, que pode incluir a área recolhida das barras do navegador.
+    // Replica a estratégia da Fase 1: viewport em CSS pixels, mundo lógico
+    // proporcional ao perfil e um único transform DPR × escala.
     if (window.ONREDWorld && typeof window.ONREDWorld.resize === "function") {
       window.ONREDWorld.resize();
     }
 
     const dpr = Number(window.devicePixelRatio) || 1;
+    const scale = getWorldScale();
     const width = Math.max(1, window.innerWidth);
     const height = Math.max(1, window.innerHeight);
 
@@ -1827,7 +1847,6 @@
     canvas.style.display = "block";
     canvas.style.margin = "0";
     canvas.style.padding = "0";
-    // Igual à Fase 1: dimensões explícitas da viewport, sem 100vw/100vh.
     canvas.style.width = width + "px";
     canvas.style.height = height + "px";
 
@@ -1835,7 +1854,7 @@
     const pixelHeight = Math.round(height * dpr);
     if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
     if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
   }
 
   function launch() {
@@ -1965,8 +1984,8 @@
 
   window.addEventListener("resize", () => {
     if (state.active) syncCanvasForPhaseTwo();
-    state.x = clamp(state.x || innerWidth / 2, TUNING.playerRadius, innerWidth - TUNING.playerRadius);
-    state.y = clamp(state.y || innerHeight / 2, TUNING.playerRadius, innerHeight - TUNING.playerRadius);
+    state.x = clamp(state.x || getWorldWidth() / 2, TUNING.playerRadius, getWorldWidth() - TUNING.playerRadius);
+    state.y = clamp(state.y || getWorldHeight() / 2, TUNING.playerRadius, getWorldHeight() - TUNING.playerRadius);
     resetJoystick();
     updateJoystickPosition();
     updateButtonPosition();
