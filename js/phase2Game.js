@@ -96,7 +96,7 @@
     gravityPoint: null, pingPongs: [],
     invuln: 0, x: 0, y: 0, vx: 0, vy: 0, knockbackTime: 0, dashEffectRolled: false, shieldHitsRemaining: 0, last: 0,
     saws: [], zones: [], merges: [], lasers: [], laserTimer: 3.2,
-    sawSpawnTimer: 0, sawRestTimer: 0, zoneTimer: 1, mergeTimer: 3,
+    sawSpawnTimer: 0, sawRestTimer: 0, sawRoleIndex: 0, zoneTimer: 1, mergeTimer: 3,
     boss: null, pointer: null, pointerId: null,
     revivesUsed: 0, bossDefeated: false, postBoss: false,
     gameOverShown: false, victoryShown: false,
@@ -214,6 +214,7 @@
     state.laserTimer = 3.2;
     state.sawSpawnTimer = 0;
     state.sawRestTimer = 0;
+    state.sawRoleIndex = 0;
     state.zoneTimer = 1;
     state.mergeTimer = 3;
     state.boss = null;
@@ -428,9 +429,13 @@
     const pad = TUNING.sawRadius + 8;
     const x = side === 0 ? pad : side === 1 ? innerWidth - pad : rand(pad, innerWidth - pad);
     const y = side === 2 ? pad : side === 3 ? innerHeight - pad : rand(pad, innerHeight - pad);
+    const roleOrder = ["chase", "intercept", "chase", "flank", "chase", "intercept", "chase", "flank", "chase", "intercept"];
+    const roleIndex = state.sawRoleIndex++ % roleOrder.length;
     state.saws.push({
       x, y, r: TUNING.sawRadius + rand(-2, 3),
-      angle: rand(0, Math.PI * 2), speed: rand(58, 86), hp: 1, stun: 0
+      angle: rand(0, Math.PI * 2), speed: rand(58, 86), hp: 1, stun: 0,
+      role: roleOrder[roleIndex], flankSide: roleIndex % 2 === 0 ? 1 : -1,
+      roleOffset: roleIndex
     });
   }
 
@@ -801,9 +806,31 @@
       saw.angle += dt * 5.2;
       saw.stun = Math.max(0, saw.stun - dt);
       if (saw.stun <= 0) {
-        const target = state.effects.gravity > 0 && state.gravityPoint ? state.gravityPoint : state;
-        const dx = target.x - saw.x;
-        const dy = target.y - saw.y;
+        let targetX = state.x;
+        let targetY = state.y;
+
+        if (state.effects.gravity > 0 && state.gravityPoint) {
+          targetX = state.gravityPoint.x;
+          targetY = state.gravityPoint.y;
+        } else if (saw.role === "intercept") {
+          // Interceptadores miram um ponto à frente da trajetória atual do jogador.
+          const lead = 0.72;
+          targetX = clamp(state.x + state.vx * lead, saw.r + 12, innerWidth - saw.r - 12);
+          targetY = clamp(state.y + state.vy * lead, saw.r + 12, innerHeight - saw.r - 12);
+        } else if (saw.role === "flank") {
+          // Flanqueadores procuram uma posição lateral, sem convergir para o mesmo ponto.
+          const toPlayerX = state.x - saw.x;
+          const toPlayerY = state.y - saw.y;
+          const toPlayerLength = Math.hypot(toPlayerX, toPlayerY) || 1;
+          const sideX = -toPlayerY / toPlayerLength;
+          const sideY = toPlayerX / toPlayerLength;
+          const offset = 145 + (saw.roleOffset % 3) * 28;
+          targetX = clamp(state.x + sideX * offset * saw.flankSide, saw.r + 12, innerWidth - saw.r - 12);
+          targetY = clamp(state.y + sideY * offset * saw.flankSide, saw.r + 12, innerHeight - saw.r - 12);
+        }
+
+        const dx = targetX - saw.x;
+        const dy = targetY - saw.y;
         const length = Math.hypot(dx, dy) || 1;
         saw.x += dx / length * saw.speed * dt;
         saw.y += dy / length * saw.speed * dt;
@@ -838,18 +865,26 @@
       }
     }
 
-    // Separação simples para evitar que as dez serras virem uma única pilha.
-    for (let i = 0; i < state.saws.length; i++) {
-      for (let j = i + 1; j < state.saws.length; j++) {
-        const a = state.saws[i], b = state.saws[j];
-        const dx = b.x - a.x, dy = b.y - a.y;
-        const length = Math.hypot(dx, dy) || 0.001;
-        const min = a.r + b.r + 5;
-        if (length < min) {
-          const push = (min - length) * 0.5;
-          const nx = dx / length, ny = dy / length;
-          a.x -= nx * push; a.y -= ny * push;
-          b.x += nx * push; b.y += ny * push;
+    // Separação reforçada em duas passagens para evitar pilhas mesmo quando
+    // várias serras chegam ao mesmo corredor no mesmo frame.
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < state.saws.length; i++) {
+        const a = state.saws[i];
+        if (a.hp <= 0) continue;
+        for (let j = i + 1; j < state.saws.length; j++) {
+          const b = state.saws[j];
+          if (b.hp <= 0) continue;
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const length = Math.hypot(dx, dy) || 0.001;
+          const min = a.r + b.r + 16;
+          if (length < min) {
+            const push = (min - length) * 0.55;
+            const nx = dx / length, ny = dy / length;
+            a.x = clamp(a.x - nx * push, a.r, innerWidth - a.r);
+            a.y = clamp(a.y - ny * push, a.r, innerHeight - a.r);
+            b.x = clamp(b.x + nx * push, b.r, innerWidth - b.r);
+            b.y = clamp(b.y + ny * push, b.r, innerHeight - b.r);
+          }
         }
       }
     }
