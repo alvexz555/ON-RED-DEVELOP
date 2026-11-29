@@ -10,9 +10,11 @@
 
     const menu = document.getElementById("mainMenu");
     const MENU_BANNER_PLACEMENT = "menu_banner";
-    const INTERSTITIAL_MIN_DELAY_SECONDS = 90;
     let sdk = null;
     let initialized = false;
+    let gameBooted = false;
+    let gameReadySent = false;
+    let initializationPromise = null;
     let menuObserver = null;
     let interstitialPending = false;
 
@@ -30,11 +32,39 @@
             }
             return;
         }
+
         ads.hideBanner();
     }
 
+    function sendGameReadyIfPossible() {
+        if (!initialized || !gameBooted || gameReadySent ||
+            !sdk || !sdk.platform || typeof sdk.platform.sendMessage !== "function") {
+            return;
+        }
+
+        // The SDK uses this signal to start the initial interstitial-delay clock.
+        // It does not display an ad; ads are requested only from Game Over.
+        gameReadySent = true;
+        try {
+            const result = sdk.platform.sendMessage("game_ready");
+            if (result && typeof result.catch === "function") {
+                result.catch(function onGameReadyFailed(error) {
+                    console.warn("[ON RED] Não foi possível enviar game_ready à Playgama.", error);
+                });
+            }
+        } catch (error) {
+            gameReadySent = false;
+            console.warn("[ON RED] Não foi possível enviar game_ready à Playgama.", error);
+        }
+    }
+
+    function markGameReady() {
+        gameBooted = true;
+        sendGameReadyIfPossible();
+    }
+
     function showInterstitialAtNaturalBreak() {
-        if (!initialized || !sdk || !sdk.advertisement) return false;
+        if (!initialized || !gameReadySent || !sdk || !sdk.advertisement) return false;
 
         const ads = sdk.advertisement;
         if (!ads.isInterstitialSupported || interstitialPending) return false;
@@ -46,7 +76,7 @@
         }
 
         try {
-            ads.showInterstitial();
+            ads.showInterstitial("game_over");
             return true;
         } catch (error) {
             interstitialPending = false;
@@ -59,12 +89,12 @@
         }
     }
 
-    async function initialize() {
+    async function performInitialization() {
         sdk = window.bridge || (typeof bridge !== "undefined" ? bridge : null);
 
         if (!sdk || typeof sdk.initialize !== "function") {
             console.warn("[ON RED] Playgama Bridge SDK não encontrado. O jogo continuará normalmente.");
-            return;
+            return false;
         }
 
         try {
@@ -72,9 +102,6 @@
             initialized = true;
 
             const ads = sdk.advertisement;
-            if (ads && typeof ads.setMinimumDelayBetweenInterstitial === "function") {
-                ads.setMinimumDelayBetweenInterstitial(INTERSTITIAL_MIN_DELAY_SECONDS);
-            }
 
             if (menu && typeof MutationObserver !== "undefined") {
                 menuObserver = new MutationObserver(syncMenuBanner);
@@ -109,22 +136,47 @@
             syncMenuBanner();
             window.ONREDPlaygama = {
                 ready: true,
+                initialize,
+                markGameReady,
                 showInterstitialAtNaturalBreak,
                 get platformId() {
                     return sdk.platform ? sdk.platform.id : null;
                 }
             };
+            sendGameReadyIfPossible();
+            return true;
         } catch (error) {
             console.warn("[ON RED] Falha ao inicializar Playgama Bridge. O jogo continuará normalmente.", error);
-            window.ONREDPlaygama = { ready: false, showInterstitialAtNaturalBreak: () => false };
+            window.ONREDPlaygama = {
+                ready: false,
+                initialize,
+                markGameReady,
+                showInterstitialAtNaturalBreak: () => false
+            };
+            return false;
         }
+    }
+
+    function initialize() {
+        if (!initializationPromise) {
+            initializationPromise = performInitialization();
+        }
+        return initializationPromise;
     }
 
     window.ONREDPlaygama = {
         ready: false,
         initialize,
+        markGameReady,
         showInterstitialAtNaturalBreak: () => false
     };
+
+    // Wait until all game scripts and page assets have loaded before reporting readiness.
+    if (document.readyState === "complete") {
+        markGameReady();
+    } else {
+        window.addEventListener("load", markGameReady, { once: true });
+    }
 
     initialize();
 })();
