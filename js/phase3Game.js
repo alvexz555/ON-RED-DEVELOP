@@ -16,6 +16,8 @@
     zoneRadius: 54, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
     minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 60,
     minionSeparation: 30, minionSeparationForce: 1.65,
+    minionInterceptSpeed: 175, minionWindup: .7, minionChargeSpeed: 470,
+    minionChargeCooldown: 3.2,
     mergeHeal: 25, mergeScore: 1000, mergeInterval: 7, mergeLifetime: 13,
     pingPongMinInterval: 16, pingPongMaxInterval: 22, pingPongSpeed: 560, pingPongLifetime: 12,
     electricCost: 1, electricDamage: 200, electricHitChance: .65, electricCooldown: 2.5,
@@ -181,8 +183,11 @@
   function spawnMinion(){
     if(!state.boss||state.minions.length>=T.minionLimit)return;
     const a=rand(0,Math.PI*2),d=state.boss.r+30;
+    const index=state.minionsSpawned%3;
+    const type=index===0?"chaser":index===1?"interceptor":"charger";
     state.minions.push({x:state.boss.x+Math.cos(a)*d,y:state.boss.y+Math.sin(a)*d,
-      vx:0,vy:0,r:12,dash:rand(1.4,3),hitLock:0,stun:0});
+      vx:0,vy:0,r:12,type,dash:rand(1.4,3),hitLock:0,stun:0,
+      windup:0,chargeCooldown:rand(1.8,T.minionChargeCooldown)});
   }
   function spawnMerge(){
     const margin=42;
@@ -354,8 +359,28 @@
         const m=state.minions[i];
         m.hitLock=Math.max(0,m.hitLock-dt);m.dash-=dt;
         const dx=state.x-m.x,dy=state.y-m.y,d=Math.hypot(dx,dy)||1;
-        const speed=m.dash<=0?T.minionDashSpeed:T.minionSpeed;
-        if(m.dash<=0&&d<220)m.dash=rand(1.8,3.1);
+        let targetX=state.x,targetY=state.y,speed=T.minionSpeed;
+        if(m.type==="interceptor"){
+          const lead=Math.min(.55,d/Math.max(1,T.minionInterceptSpeed));
+          targetX+=mx*T.playerSpeed*lead;targetY+=my*T.playerSpeed*lead;
+          speed=T.minionInterceptSpeed;
+        }else if(m.type==="charger"){
+          m.chargeCooldown-=dt;
+          if(m.windup>0){
+            m.windup-=dt;
+            speed=0;
+            if(m.windup<=0){m.dash=.38;m.chargeCooldown=T.minionChargeCooldown;}
+          }else if(m.dash>0){
+            speed=T.minionChargeSpeed;
+          }else if(m.chargeCooldown<=0&&d<280){
+            m.windup=T.minionWindup;
+          }
+          if(m.dash>0)m.dash-=dt;
+        }else{
+          if(m.dash<=0&&d<220)m.dash=rand(1.8,3.1);
+          speed=m.dash<=0?T.minionDashSpeed:T.minionSpeed;
+        }
+        const tx=targetX-m.x,ty=targetY-m.y,td=Math.hypot(tx,ty)||1;
         // Pursuit plus local separation: they flank instead of occupying the same point.
         let sepX=0,sepY=0;
         for(let j=0;j<state.minions.length;j++){
@@ -364,8 +389,9 @@
           const minGap=m.r+other.r+T.minionSeparation;
           if(sd<minGap){const weight=(minGap-sd)/minGap;sepX+=(sx/sd)*weight;sepY+=(sy/sd)*weight;}
         }
-        let steerX=dx/d+sepX*T.minionSeparationForce;
-        let steerY=dy/d+sepY*T.minionSeparationForce;
+        let steerX=tx/td+sepX*T.minionSeparationForce;
+        let steerY=ty/td+sepY*T.minionSeparationForce;
+        if(m.type==="charger"&&m.windup>0){steerX=0;steerY=0;}
         const steerLength=Math.hypot(steerX,steerY)||1;
         m.vx=steerX/steerLength*speed;m.vy=steerY/steerLength*speed;
         m.x+=m.vx*dt;m.y+=m.vy*dt;
@@ -440,10 +466,20 @@
     ctx.fillStyle="#263648";ctx.fillRect(hpX,hpY,hpWidth,hpHeight);
     ctx.fillStyle="#FF3040";ctx.fillRect(hpX,hpY,hpWidth*hpRatio,hpHeight);
     ctx.fillStyle="#FFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.fillText("HP "+Math.ceil(state.hp)+"/"+T.maxHP,hpX,hpY+19);
-    const tx=state.w-48,ty=state.h-74;
-    ctx.beginPath();ctx.arc(tx,ty,27,0,Math.PI*2);ctx.fillStyle=state.teleport<=0?"rgba(22,139,255,.88)":"rgba(70,80,95,.8)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();
-    ctx.fillStyle="#FFFFFF";ctx.font="bold 17px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("↯",tx,ty);
-    ctx.textBaseline="alphabetic";ctx.textAlign="right";ctx.font="bold 10px Arial";ctx.fillStyle="#FFFFFF";ctx.fillText(state.teleport<=0?"TELETRANSPORTE":"RECARGA "+state.teleport.toFixed(1)+"s",state.w-14,state.h-29);
+    const buttonSize=64,buttonMargin=28,tx=state.w-buttonMargin-buttonSize,ty=state.h-buttonMargin-buttonSize;
+    const charge=1-clamp(state.teleport/T.teleportCooldown,0,1),padding=5,inner=buttonSize-padding*2;
+    ctx.fillStyle="#101820";ctx.fillRect(tx,ty,buttonSize,buttonSize);
+    ctx.fillStyle=state.teleport<=0?"#168BFF":"#07539C";
+    ctx.fillRect(tx+padding,ty+buttonSize-padding-inner*charge,inner,inner*charge);
+    ctx.strokeStyle=state.teleport<=0?"#FFFFFF":"#168BFF";ctx.lineWidth=3;ctx.strokeRect(tx,ty,buttonSize,buttonSize);
+    ctx.fillStyle="#FFFFFF";ctx.font="bold 20px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("↯",tx+buttonSize/2,ty+buttonSize/2);
+    ctx.textBaseline="alphabetic";ctx.textAlign="center";ctx.font="bold 9px Arial";ctx.fillText(state.teleport<=0?"TELETRANSPORTE":state.teleport.toFixed(1)+"s",tx+buttonSize/2,ty+buttonSize+13);
+    if(state.joystick){
+      const j=state.joystick,r=48,knobX=j.originX+j.x*r,knobY=j.originY+j.y*r;
+      ctx.beginPath();ctx.arc(j.originX,j.originY,r,0,Math.PI*2);ctx.fillStyle="rgba(180,180,180,.24)";ctx.fill();
+      ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=2;ctx.stroke();
+      ctx.beginPath();ctx.arc(knobX,knobY,19,0,Math.PI*2);ctx.fillStyle="rgba(255,255,255,.88)";ctx.fill();
+    }
     if(state.boss){const ax=state.w-118,ay=state.h-74,ready=state.electricCooldown<=0&&state.lives>1;ctx.beginPath();ctx.arc(ax,ay,27,0,Math.PI*2);ctx.fillStyle=ready?"rgba(255,48,64,.9)":"rgba(75,65,75,.85)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#FFFFFF";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ϟ",ax,ay);ctx.textBaseline="alphabetic";ctx.font="bold 9px Arial";ctx.fillText(state.lives<=1?"BLOQUEADO":"RAIO · 1 VIDA",ax,ay+43);}
     if(state.mergeMessageTimer>0){ctx.fillStyle="#FF7180";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText(state.mergeMessage||"",state.w/2,state.h-112);}
     if(state.fullHpMerges>0){ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.fillText("MERGES "+state.fullHpMerges+"/3",14,122);}
@@ -489,11 +525,21 @@
     keys.add(e.code);
   },true);
   window.addEventListener("keyup",e=>keys.delete(e.code),true);
+  function canvasPoint(e){
+    const rect=canvas.getBoundingClientRect(),scaleX=state.w/rect.width,scaleY=state.h/rect.height;
+    return {x:(e.clientX-rect.left)*scaleX,y:(e.clientY-rect.top)*scaleY};
+  }
   canvas.addEventListener("pointerdown",e=>{if(!state.active||state.paused||state.over||state.victory)return;
-    if(Math.hypot(e.clientX-(state.w-48),e.clientY-(state.h-74))<=34){e.preventDefault();teleport();return;}
-    if(state.boss&&Math.hypot(e.clientX-(state.w-118),e.clientY-(state.h-74))<=34){e.preventDefault();electricStrike();return;}
-    if(e.pointerType==="touch"||e.pointerType==="pen"){state.joyPointer=e.pointerId;state.joystick={x:0,y:0,originX:e.clientX,originY:e.clientY};canvas.setPointerCapture?.(e.pointerId);}},true);
-  canvas.addEventListener("pointermove",e=>{if(state.joyPointer!==e.pointerId||!state.joystick)return;const dx=e.clientX-state.joystick.originX,dy=e.clientY-state.joystick.originY,l=Math.max(1,Math.hypot(dx,dy));state.joystick.x=clamp(dx/Math.max(35,l),-1,1);state.joystick.y=clamp(dy/Math.max(35,l),-1,1);},true);
+    const p=canvasPoint(e),buttonSize=64,buttonMargin=28,bx=state.w-buttonMargin-buttonSize,by=state.h-buttonMargin-buttonSize;
+    if(p.x>=bx-10&&p.x<=bx+buttonSize+10&&p.y>=by-10&&p.y<=by+buttonSize+10){e.preventDefault();teleport();return;}
+    if(state.boss&&Math.hypot(p.x-(state.w-118),p.y-(state.h-74))<=34){e.preventDefault();electricStrike();return;}
+    if(e.pointerType==="touch"||e.pointerType==="pen"){
+      state.joyPointer=e.pointerId;state.joystick={x:0,y:0,originX:p.x,originY:p.y};
+      canvas.setPointerCapture?.(e.pointerId);
+    }},true);
+  canvas.addEventListener("pointermove",e=>{if(state.joyPointer!==e.pointerId||!state.joystick)return;
+    const p=canvasPoint(e),dx=p.x-state.joystick.originX,dy=p.y-state.joystick.originY,l=Math.max(1,Math.hypot(dx,dy));
+    state.joystick.x=clamp(dx/Math.max(48,l),-1,1);state.joystick.y=clamp(dy/Math.max(48,l),-1,1);},true);
   function release(e){if(state.joyPointer===e.pointerId){state.joyPointer=null;state.joystick=null;}}
   canvas.addEventListener("pointerup",release);canvas.addEventListener("pointercancel",release);
   function bindPhaseThreeAction(element,action){
