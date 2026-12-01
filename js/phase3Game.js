@@ -11,7 +11,7 @@
   const ctx = canvas.getContext("2d");
 
   const TUNING = Object.freeze({
-    maxHP: 100,
+    maxHP: 80,
     startingLives: 1,
     maxLives: 4,
     energyPerZone: 25,
@@ -25,21 +25,21 @@
     maxSaws: 12,
     sawRadius: 22,
     sawDamage: 25,
-    laserWarning: 0.95,
-    laserActive: 0.78,
-    laserInterval: 3.7,
-    laserDamage: 20,
-    laserGap: 100,
+    laserWarning: 0.85,
+    laserActive: 0.82,
+    laserInterval: 3.65,
+    laserDamage: 25,
+    laserGap: 90,
     mergeHeal: 25,
     mergeScore: 1000,
     mergeInterval: 7,
-    bossTriggerSeconds: 115,
-    bossHP: 1800,
-    bossDashDamage: 200,
-    bossNormalDashDamage: 40,
+    bossTriggerSeconds: 90,
+    bossHP: 1600,
+    bossDashDamage: 220,
+    bossNormalDashDamage: 45,
     chargedDashReach: 48,
-    bossDashWarning: 0.85,
-    bossDashCooldown: 3.3,
+    bossDashWarning: 0.72,
+    bossDashCooldown: 3.2,
     bossDashSpeed: 1150,
     bossKnockback: 720,
     bossCrossGap: 0.25,
@@ -338,7 +338,7 @@
     const title = ui.victoryScreen?.querySelector(".victory-title");
     const copy = ui.victoryScreen?.querySelector(".victory-copy strong");
     if (label) label.textContent = "FASE 3 CONCLUÍDA";
-    if (title) title.textContent = "VOCÊ DERROTOU A SERRA CARMESIM.";
+    if (title) title.textContent = "VOCÊ DERROTOU A SERRA GIGANTE.";
     if (copy) copy.textContent = "FASE 3 DESBLOQUEADA · CONTINUE A SOBREVIVÊNCIA";
     showScreen(ui.victoryScreen);
     if (window.ONREDAudio) {
@@ -453,15 +453,15 @@
     const roleIndex = state.sawRoleIndex++ % roleOrder.length;
     state.saws.push({
       x, y, r: TUNING.sawRadius + rand(-2, 3),
-      angle: rand(0, Math.PI * 2), speed: rand(58, 86), hp: 1, stun: 0,
+      angle: rand(0, Math.PI * 2), speed: rand(68, 96), hp: 1, stun: 0,
       role: roleOrder[roleIndex], flankSide: roleIndex % 2 === 0 ? 1 : -1,
       roleOffset: roleIndex
     });
   }
 
   function desiredSawCount() {
-    if (state.time >= 48) return TUNING.maxSaws;
-    if (state.time >= 22) return 8;
+    if (state.time >= 36) return TUNING.maxSaws;
+    if (state.time >= 16) return 10;
     return TUNING.initialSaws;
   }
 
@@ -486,7 +486,7 @@
   }
 
   function spawnLaser() {
-    const maxLasers = state.time >= 55 ? 3 : state.time >= 20 ? 2 : 1;
+    const maxLasers = state.time >= 42 ? 4 : state.time >= 18 ? 3 : 2;
     if (state.lasers.length >= maxLasers) return;
     const moving = Math.hypot(state.vx, state.vy) > 35;
     const leadTime = 0.62;
@@ -738,7 +738,7 @@
       hp: TUNING.bossHP,
       maxHP: TUNING.bossHP,
       angle: 0,
-      speed: 24,
+      speed: 19,
       dashState: "chase",
       dashTimer: 2.2,
       dashX: 0,
@@ -752,7 +752,7 @@
     };
     state.saws = [];
     state.lasers = [];
-    state.message = "SERRA CARMESIM · DASH COM 100% DE ENERGIA";
+    state.message = "SERRA GIGANTE · DASH COM 100% DE ENERGIA";
     state.messageTimer = 4;
   }
 
@@ -1096,7 +1096,7 @@
         state.boss = null;
         state.saws = [];
         state.lasers = [];
-        try { localStorage.setItem("onRedPhase4Unlocked", "true"); } catch (_) {}
+        try { localStorage.setItem("onRedPhase3Unlocked", "true"); } catch (_) {}
         triggerVictory();
       }
     }
@@ -1216,8 +1216,8 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
-    ctx.fillStyle = "#FF263F";
-    ctx.strokeStyle = boss ? "#FFD5DA" : "#FF9BA6";
+    ctx.fillStyle = "#168BFF";
+    ctx.strokeStyle = boss ? "#D5F0FF" : "#9BD8FF";
     ctx.lineWidth = boss ? 4 : 2;
     ctx.beginPath();
     for (let i = 0; i < teeth * 2; i++) {
@@ -1613,7 +1613,7 @@
       ctx.fillStyle = "#FFFFFF";
       ctx.font = "bold 11px Arial";
       ctx.textAlign = "center";
-      ctx.fillText("SERRA CARMESIM", w / 2, 15);
+      ctx.fillText("SERRA GIGANTE", w / 2, 15);
     }
 
     // Pulso no ponto de ricochete para comunicar a mudança de direção.
@@ -1827,7 +1827,7 @@
     requestAnimationFrame(frame);
   }
 
-  function syncCanvasForPhaseTwo() {
+  function syncCanvasForPhaseThree() {
     // Replica a estratégia da Fase 1: viewport em CSS pixels, mundo lógico
     // proporcional ao perfil e um único transform DPR × escala.
     if (window.ONREDWorld && typeof window.ONREDWorld.resize === "function") {
@@ -1859,7 +1859,7 @@
 
   function launch() {
     const startLoop = !state.active;
-    syncCanvasForPhaseTwo();
+    syncCanvasForPhaseThree();
     reset();
     hideAllScreens();
     if (ui.mainMenu) ui.mainMenu.classList.add("hidden");
@@ -1878,7 +1878,7 @@
   }
   // Estes botões são compartilhados com a Fase 1. Capturamos o clique
   // antes dos listeners do runtime principal para impedir ações duplicadas.
-  function bindPhaseTwoAction(element, action) {
+  function bindPhaseThreeAction(element, action) {
     if (!element) return;
     element.addEventListener("click", event => {
       if (!state.active) return;
@@ -1888,14 +1888,14 @@
       action();
     }, true);
   }
-  bindPhaseTwoAction(ui.resumeButton, resumeGame);
-  bindPhaseTwoAction(ui.pauseRestartButton, launch);
-  bindPhaseTwoAction(ui.pauseMenuButton, exit);
-  bindPhaseTwoAction(ui.reviveButton, reviveGame);
-  bindPhaseTwoAction(ui.retryButton, launch);
-  bindPhaseTwoAction(ui.gameOverMenuButton, exit);
-  bindPhaseTwoAction(ui.victoryRetryButton, continueAfterBoss);
-  bindPhaseTwoAction(ui.victoryMenuButton, exit);
+  bindPhaseThreeAction(ui.resumeButton, resumeGame);
+  bindPhaseThreeAction(ui.pauseRestartButton, launch);
+  bindPhaseThreeAction(ui.pauseMenuButton, exit);
+  bindPhaseThreeAction(ui.reviveButton, reviveGame);
+  bindPhaseThreeAction(ui.retryButton, launch);
+  bindPhaseThreeAction(ui.gameOverMenuButton, exit);
+  bindPhaseThreeAction(ui.victoryRetryButton, continueAfterBoss);
+  bindPhaseThreeAction(ui.victoryMenuButton, exit);
 
   // O botão é compartilhado com a Fase 1. A checagem por coordenada
   // mantém o comportamento correto mesmo quando o canvas captura outro toque.
@@ -1983,7 +1983,7 @@
   });
 
   window.addEventListener("resize", () => {
-    if (state.active) syncCanvasForPhaseTwo();
+    if (state.active) syncCanvasForPhaseThree();
     state.x = clamp(state.x || getWorldWidth() / 2, TUNING.playerRadius, getWorldWidth() - TUNING.playerRadius);
     state.y = clamp(state.y || getWorldHeight() / 2, TUNING.playerRadius, getWorldHeight() - TUNING.playerRadius);
     resetJoystick();
