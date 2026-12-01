@@ -477,3 +477,72 @@ body:has(#mainMenu:not(.hidden)) {
     touch-action: pan-y;
 }
 
+/* SELETOR DE FASES: toque, foco e rolagem mobile */
+#mainMenu:not(.hidden) {
+    pointer-events: auto;
+}
+
+#mainMenu .menu-panel:not(.hidden) {
+    position: relative;
+    z-index: 20;
+    flex: 0 0 auto;
+    width: min(100%, 430px);
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top)) - max(24px, env(safe-area-inset-bottom)));
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    pointer-events: auto;
+}
+
+#mainMenu .phase-card {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    opacity: 1;
+}
+
+#mainMenu .phase-mode-actions {
+    position: relative;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    pointer-events: auto;
+}
+
+#mainMenu .phase-mode-actions .menu-button {
+    position: relative;
+    z-index: 6;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    height: auto;
+    padding: 10px 6px;
+    font-size: 10px;
+    letter-spacing: 1px;
+    line-height: 1.25;
+    white-space: normal;
+    pointer-events: auto;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+#mainMenu .menu-back,
+#mainMenu .menu-panel button {
+    flex: 0 0 auto;
+    touch-action: manipulation;
+    pointer-events: auto;
+}
+
+@supports not (height: 100dvh) {
+    #mainMenu:not(.hidden) .menu-panel:not(.hidden) {
+        max-height: calc(100vh - 48px);
+    }
+}
+
