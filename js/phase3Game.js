@@ -340,6 +340,7 @@
       if(inside){
         state.suction=Math.max(state.suction,.45);
         state.recovery=0;
+        if(state.suctionDamageTimer<=0)state.suctionDamageTimer=T.suctionDamageInterval;
         state.suctionDamageTimer-=dt;
         if(state.suctionDamageTimer<=0){
           damage(T.suctionDamagePerSecond);
