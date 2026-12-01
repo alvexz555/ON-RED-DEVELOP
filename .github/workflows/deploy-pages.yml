@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - preview/phase2-playtest-2026-11-24
+      - preview/phase3-foundation-2026-12-01
   workflow_dispatch:
 
 permissions:
@@ -22,10 +23,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Phase 2 playtest branch
+      - name: Checkout selected preview branch
         uses: actions/checkout@v4
         with:
-          ref: preview/phase2-playtest-2026-11-24
+          ref: ${{ github.ref_name }}
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -33,10 +34,10 @@ jobs:
       - name: Upload development preview
         uses: actions/upload-pages-artifact@v3
         with:
-          name: phase2-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          name: phase3-preview-${{ github.run_id }}-${{ github.run_attempt }}
           path: .
 
-      - name: Deploy Phase 2 preview
+      - name: Deploy ON RED development preview
         id: deployment
         uses: actions/deploy-pages@v4
         with:
