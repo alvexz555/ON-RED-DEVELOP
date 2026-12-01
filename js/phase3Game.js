@@ -267,7 +267,7 @@
           m.hitLock=.45;
         }
       }
-      if(b.hp<=0){state.victory=true;state.bossExplosion=.8;finishVictory();}
+      if(b.hp<=0){state.victory=true;state.bossExplosion=.8;if(window.ONREDAudio)window.ONREDAudio.play("victory");finishVictory();}
     }
     for(const p of state.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;}
     state.particles=state.particles.filter(p=>p.t>0);
