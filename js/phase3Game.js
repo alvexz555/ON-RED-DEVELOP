@@ -19,7 +19,7 @@
   };
   const state = {
     active:false, paused:false, over:false, victory:false, last:0, time:0,
-    w:0,h:0,x:0,y:0,hp:100,score:0,teleport:0,invuln:0,
+    w:0,h:0,x:0,y:0,hp:100,score:0,best:0,teleport:0,invuln:0,
     emitter:null,emitterTimer:2,zones:[],zoneTimer:4,suction:0,recovery:0,
     freeze:0,freezeNext:0,minions:[],boss:null,spawnTimer:0,damageLock:0,
     bossExplosion:0,joystick:null,joyPointer:null
@@ -84,10 +84,23 @@
       hp:T.bossHP,max:T.bossHP,angle:0,orbit:0};
     state.spawnTimer=.6;
   }
+  function saveBest(){
+    const mode=window.ONREDGameMode?.mode==="training"?"training":"original";
+    const key=mode==="training"?"onRedTrainingPhase3Best":"onRedOriginalPhase3Best";
+    const score=Math.floor(state.score);
+    if(score>state.best){state.best=score;try{localStorage.setItem(key,String(score));}catch(_){}}
+  }
+  function finishVictory(){
+    saveBest();
+    try{localStorage.setItem("onRedPhase4Unlocked","true");}catch(_){}
+    if(window.ONREDGameMode?.mode==="original"&&window.ONREDModeManager?.handlePhaseVictory){
+      if(window.ONREDModeManager.handlePhaseVictory(3))return;
+    }
+  }
   function damage(amount){
     if(state.invuln>0||state.over||state.victory)return;
     state.hp-=amount;state.invuln=.65;
-    if(state.hp<=0){state.hp=0;state.over=true;}
+    if(state.hp<=0){state.hp=0;state.over=true;saveBest();}
   }
   function update(dt){
     if(state.paused||state.over||state.victory)return;
@@ -142,7 +155,7 @@
           m.hitLock=.45;
         }
       }
-      if(b.hp<=0){state.victory=true;state.bossExplosion=.8;}
+      if(b.hp<=0){state.victory=true;state.bossExplosion=.8;finishVictory();}
     }
     for(const p of state.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;}
     state.particles=state.particles.filter(p=>p.t>0);
@@ -173,7 +186,7 @@
     ctx.beginPath();ctx.arc(state.x,state.y,T.playerRadius,0,Math.PI*2);ctx.fillStyle="#FFFFFF";ctx.shadowColor="#FFFFFF";ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
     for(const p of state.particles){ctx.globalAlpha=clamp(p.t/.35,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);}ctx.globalAlpha=1;
     ctx.fillStyle="#FFF";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(String(Math.floor(state.score)).padStart(6,"0"),state.w/2,48);
-    ctx.textAlign="left";ctx.font="bold 11px Arial";ctx.fillStyle="#FFF";ctx.fillText("HP "+Math.ceil(state.hp),14,state.h-18);
+    ctx.textAlign="left";ctx.font="bold 11px Arial";ctx.fillStyle="#FFF";ctx.fillText("HP "+Math.ceil(state.hp),14,state.h-18);ctx.fillText("RECORDE "+String(state.best).padStart(6,"0"),14,68);
     ctx.fillStyle="#263648";ctx.fillRect(14,state.h-12,90,5);ctx.fillStyle="#FFF";ctx.fillRect(14,state.h-12,90*(state.hp/T.maxHP),5);
     ctx.textAlign="right";ctx.fillStyle=state.teleport<=0?"#58BFFF":"#7D8794";ctx.fillText(state.teleport<=0?"TELETRANSPORTE · ESPAÇO":"TELETRANSPORTE · "+state.teleport.toFixed(1)+"s",state.w-14,state.h-18);
     if(state.over||state.victory||state.paused){
@@ -182,8 +195,8 @@
       ctx.fillStyle="#58BFFF";ctx.font="bold 13px Arial";ctx.fillText(state.victory?"OS MINIONS DERROTARAM O PRÓPRIO BOSS": "ENTER PARA "+(state.paused?"CONTINUAR":"REINICIAR")+" · ESC PARA MENU",state.w/2,state.h/2+22);
     }
   }
-  function frame(ts){if(!state.active)return;const dt=state.last?Math.min((ts-state.last)/1000,.04):0;state.last=ts;update(dt);draw();requestAnimationFrame(frame);}
-  function launch(){resize();Object.assign(state,{active:true,paused:false,over:false,victory:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,score:0,teleport:0,invuln:0,emitter:null,emitterTimer:2,zones:[],zoneTimer:4,suction:0,recovery:0,freeze:0,freezeNext:0,minions:[],boss:null,spawnTimer:0,damageLock:0,particles:[],bossExplosion:0});document.getElementById("mainMenu")?.classList.add("hidden");document.getElementById("pauseButton")&&(document.getElementById("pauseButton").style.display="flex");requestAnimationFrame(frame);}
+  function frame(ts){if(!state.active)return;const dt=state.last?Math.min((ts-state.last)/1000,.04):0;state.last=ts;update(dt);draw();if(!state.paused&&!state.over&&!state.victory)requestAnimationFrame(frame);}
+  function launch(){resize();const mode=window.ONREDGameMode?.mode==="training"?"training":"original";let best=0;try{best=Number(localStorage.getItem(mode==="training"?"onRedTrainingPhase3Best":"onRedOriginalPhase3Best")||0)||0;}catch(_){}Object.assign(state,{active:true,paused:false,over:false,victory:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,score:0,best,teleport:0,invuln:0,emitter:null,emitterTimer:2,zones:[],zoneTimer:4,suction:0,recovery:0,freeze:0,freezeNext:0,minions:[],boss:null,spawnTimer:0,damageLock:0,particles:[],bossExplosion:0});document.getElementById("mainMenu")?.classList.add("hidden");document.getElementById("pauseButton")&&(document.getElementById("pauseButton").style.display="flex");requestAnimationFrame(frame);}
   function exit(){state.active=false;state.paused=false;document.getElementById("pauseButton")&&(document.getElementById("pauseButton").style.display="none");document.getElementById("mainMenu")?.classList.remove("hidden");}
   function togglePause(){if(!state.active||state.over||state.victory)return;state.paused=!state.paused;if(!state.paused){state.last=0;requestAnimationFrame(frame);}else draw();}
   window.addEventListener("keydown",e=>{if(!state.active)return;if(["Space","Escape","Enter","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();if(e.code==="Space"){teleport();e.stopImmediatePropagation();return;}if(e.code==="Escape"||e.code==="KeyP"){e.stopImmediatePropagation();if(state.over||state.victory)exit();else togglePause();return;}if(state.over&&e.code==="Enter"){launch();return;}if(state.victory&&e.code==="Enter"){exit();return;}if(state.paused&&e.code==="Enter"){togglePause();return;}keys.add(e.code);},true);
