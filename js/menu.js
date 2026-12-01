@@ -182,9 +182,36 @@
         $("phaseOneTrainingButton")?.addEventListener("click", () => startMode("training", 1));
         $("phaseTwoOriginalButton")?.addEventListener("click", () => startMode("original", 2));
         $("phaseTwoTrainingButton")?.addEventListener("click", () => startMode("training", 2));
-        $("phaseThreeOriginalButton")?.addEventListener("click", () => startMode("original", 3));
-        $("phaseThreeTrainingButton")?.addEventListener("click", () => startMode("training", 3));
-        $("phasesButton")?.addEventListener("click", () => openPanel("phasesPanel"));
+        const bindMenuButton = (id, action) => {
+            const button = $(id);
+            if (!button) {
+                console.error("[ON RED] Botão de menu não encontrado:", id);
+                return;
+            }
+            // click atende mouse/teclado; pointerup dá um caminho direto
+            // para toque em mobile sem disparar duas vezes no mesmo gesto.
+            let lastPointerActivation = 0;
+            button.addEventListener("pointerup", event => {
+                if (event.pointerType === "mouse") return;
+                event.preventDefault();
+                event.stopPropagation();
+                lastPointerActivation = Date.now();
+                action();
+            }, { passive: false });
+            button.addEventListener("click", event => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (Date.now() - lastPointerActivation < 700) return;
+                action();
+            });
+        };
+        bindMenuButton("phaseOneOriginalButton", () => startMode("original", 1));
+        bindMenuButton("phaseOneTrainingButton", () => startMode("training", 1));
+        bindMenuButton("phaseTwoOriginalButton", () => startMode("original", 2));
+        bindMenuButton("phaseTwoTrainingButton", () => startMode("training", 2));
+        bindMenuButton("phaseThreeOriginalButton", () => startMode("original", 3));
+        bindMenuButton("phaseThreeTrainingButton", () => startMode("training", 3));
+        bindMenuButton("phasesButton", () => openPanel("phasesPanel"));
         $("recordsButton")?.addEventListener("click", () => openPanel("recordsPanel"));
         $("instructionsButton")?.addEventListener("click", () => openPanel("instructionsPanel"));
         $("settingsButton")?.addEventListener("click", () => openPanel("settingsPanel"));
