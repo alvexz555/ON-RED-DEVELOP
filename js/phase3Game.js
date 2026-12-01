@@ -339,7 +339,7 @@
     const copy = ui.victoryScreen?.querySelector(".victory-copy strong");
     if (label) label.textContent = "FASE 3 CONCLUÍDA";
     if (title) title.textContent = "VOCÊ DERROTOU A SERRA GIGANTE.";
-    if (copy) copy.textContent = "FASE 3 DESBLOQUEADA · CONTINUE A SOBREVIVÊNCIA";
+    if (copy) copy.textContent = "FASE 3 CONCLUÍDA · PRÓXIMO CICLO EM DESENVOLVIMENTO";
     showScreen(ui.victoryScreen);
     if (window.ONREDAudio) {
       window.ONREDAudio.stopMusic();
@@ -1096,7 +1096,7 @@
         state.boss = null;
         state.saws = [];
         state.lasers = [];
-        try { localStorage.setItem("onRedPhase3Unlocked", "true"); } catch (_) {}
+        try { localStorage.setItem("onRedPhase4Unlocked", "true"); } catch (_) {}
         triggerVictory();
       }
     }
