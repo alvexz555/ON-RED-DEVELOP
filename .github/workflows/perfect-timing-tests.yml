@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - preview/phase3-integration-2026-12-01
   pull_request:
     branches:
       - main
