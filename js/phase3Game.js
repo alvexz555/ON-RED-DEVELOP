@@ -11,7 +11,7 @@
   const ctx = canvas.getContext("2d");
 
   const TUNING = Object.freeze({
-    maxHP: 80,
+    maxHP: 100,
     startingLives: 1,
     maxLives: 4,
     energyPerZone: 25,
