@@ -21,7 +21,7 @@
     mergeHeal: 25, mergeScore: 1000, mergeInterval: 7, mergeLifetime: 13,
     pingPongMinInterval: 16, pingPongMaxInterval: 22, pingPongSpeed: 560, pingPongLifetime: 12,
     electricCost: 1, electricDamage: 200, electricHitChance: .65, electricCooldown: 2.5,
-    bossHP: 1200, contactDamage: 25
+    bossHP: 2400, bossRegenDelay: 40, bossRegenPerSecond: 5, contactDamage: 25
   };
   const ui = {
     mainMenu: document.getElementById("mainMenu"),
@@ -210,7 +210,7 @@
     const points=[],dx=endX-state.x,dy=endY-state.y,length=Math.hypot(dx,dy)||1,nx=-dy/length,ny=dx/length;
     for(let i=0;i<=8;i++){const t=i/8,off=(i===0||i===8)?0:rand(-18,18);points.push({x:state.x+dx*t+nx*off,y:state.y+dy*t+ny*off});}
     state.lightningEffects.push({points,life:.38,maxLife:.38,hit});
-    if(hit){b.hp=Math.max(0,b.hp-T.electricDamage);burst(b.x,b.y,"#8CEBFF");if(window.ONREDAudio)window.ONREDAudio.play("damage");}
+    if(hit){b.hp=Math.max(0,b.hp-T.electricDamage);b.idleTimer=0;burst(b.x,b.y,"#8CEBFF");if(window.ONREDAudio)window.ONREDAudio.play("damage");}
     else burst(endX,endY,"#58BFFF");
     if(b.hp<=0){state.victory=true;state.bossExplosion=.8;if(window.ONREDAudio)window.ONREDAudio.play("victory");finishVictory();}
     else if(state.lives<=0){state.hp=0;state.over=true;triggerGameOver();}
@@ -222,7 +222,10 @@
     for(const orb of state.merges){
       orb.life-=dt;orb.pulse+=dt*3.2;
       if(Math.hypot(state.x-orb.x,state.y-orb.y)<orb.r+T.playerRadius){
-        if(state.hp<T.maxHP){
+        if(state.boss){
+          if(state.lives<T.maxLives){state.lives++;state.mergeMessage="MERGE · +1 VIDA";burst(state.x,state.y,"#FF5264");}
+          else state.mergeMessage="VIDAS NO MÁXIMO";
+        }else if(state.hp<T.maxHP){
           const healed=Math.min(T.mergeHeal,T.maxHP-state.hp);state.hp+=healed;state.score+=T.mergeScore;state.fullHpMerges=0;
           state.mergeMessage="MERGE · +"+healed+" HP · +1000";
         }else if(state.lives<T.maxLives){
@@ -259,7 +262,7 @@
   function startBoss(){
     state.emitter=null;state.zones=[];
     state.boss={x:state.w/2,y:state.h/2,r:Math.min(66,Math.min(state.w,state.h)*.16),
-      hp:T.bossHP,max:T.bossHP,angle:0,orbit:0};
+      hp:T.bossHP,max:T.bossHP,angle:0,orbit:0,idleTimer:0};
     state.minions=[];state.minionsSpawned=0;state.minionRespawnTimer=0;state.spawnTimer=.6;
     state.pingPong=null;state.pingPongTimer=rand(T.pingPongMinInterval,T.pingPongMaxInterval);
     if(window.ONREDAudio)window.ONREDAudio.playMusic("boss");
@@ -293,6 +296,14 @@
         triggerGameOver();
       }
     }
+  }
+  function bossMinionHit(){
+    if(state.invuln>0||state.over||state.victory)return;
+    state.lives=Math.max(0,state.lives-1);
+    state.invuln=.65;
+    if(window.ONREDAudio)window.ONREDAudio.play("damage");
+    if(state.lives<=0){state.hp=0;state.over=true;triggerGameOver();}
+    else burst(state.x,state.y,"#FF3040");
   }
   function update(dt){
     if(state.paused||state.over||state.victory)return;
@@ -351,13 +362,13 @@
         if(state.suction>0){state.recovery+=dt;if(state.recovery>T.zoneRecovery)state.suction=0;}
       }
     } else {
-      const b=state.boss;b.orbit+=dt*1.3;
+      const b=state.boss;b.orbit+=dt*1.3;b.idleTimer+=dt;if(b.idleTimer>=T.bossRegenDelay)b.hp=Math.min(b.max,b.hp+T.bossRegenPerSecond*dt);
       const bossDx=state.x-b.x,bossDy=state.y-b.y,bossDistance=Math.hypot(bossDx,bossDy)||1;
       const bossContact=b.r+T.playerRadius;
       if(bossDistance<bossContact){
         state.x=b.x+bossDx/bossDistance*(bossContact+1);
         state.y=b.y+bossDy/bossDistance*(bossContact+1);
-        damage(25);
+        /* O Boss não ataca: o contato apenas afasta o jogador. */
       }
       if(state.minionsSpawned<T.minionLimit){
         state.spawnTimer-=dt;
@@ -407,7 +418,7 @@
         m.vx=steerX/steerLength*speed;m.vy=steerY/steerLength*speed;
         m.x+=m.vx*dt;m.y+=m.vy*dt;
         m.x=clamp(m.x,12,state.w-12);m.y=clamp(m.y,12,state.h-12);
-        if(Math.hypot(state.x-m.x,state.y-m.y)<T.playerRadius+m.r)damage(T.contactDamage);
+        if(Math.hypot(state.x-m.x,state.y-m.y)<T.playerRadius+m.r)bossMinionHit();
         // Minions perseguem o jogador, mas nunca causam dano ao Boss.
         if(m.hitLock<=0&&Math.hypot(m.x-b.x,m.y-b.y)<b.r+m.r)m.hitLock=.45;
       }
