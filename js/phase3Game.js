@@ -188,7 +188,10 @@
     ctx.fillStyle="#FFF";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(String(Math.floor(state.score)).padStart(6,"0"),state.w/2,48);
     ctx.textAlign="left";ctx.font="bold 11px Arial";ctx.fillStyle="#FFF";ctx.fillText("HP "+Math.ceil(state.hp),14,state.h-18);ctx.fillText("RECORDE "+String(state.best).padStart(6,"0"),14,68);
     ctx.fillStyle="#263648";ctx.fillRect(14,state.h-12,90,5);ctx.fillStyle="#FFF";ctx.fillRect(14,state.h-12,90*(state.hp/T.maxHP),5);
-    ctx.textAlign="right";ctx.fillStyle=state.teleport<=0?"#58BFFF":"#7D8794";ctx.fillText(state.teleport<=0?"TELETRANSPORTE · ESPAÇO":"TELETRANSPORTE · "+state.teleport.toFixed(1)+"s",state.w-14,state.h-18);
+    const tx=state.w-48,ty=state.h-74;
+    ctx.beginPath();ctx.arc(tx,ty,27,0,Math.PI*2);ctx.fillStyle=state.teleport<=0?"rgba(22,139,255,.88)":"rgba(70,80,95,.8)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle="#FFFFFF";ctx.font="bold 17px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("↯",tx,ty);
+    ctx.textBaseline="alphabetic";ctx.textAlign="right";ctx.font="bold 10px Arial";ctx.fillStyle="#FFFFFF";ctx.fillText(state.teleport<=0?"TELETRANSPORTE":"RECARGA "+state.teleport.toFixed(1)+"s",state.w-14,state.h-29);
     if(state.over||state.victory||state.paused){
       ctx.fillStyle="rgba(0,0,0,.78)";ctx.fillRect(0,0,state.w,state.h);ctx.textAlign="center";
       ctx.fillStyle="#FFF";ctx.font="900 30px Arial";ctx.fillText(state.victory?"FASE 3 CONCLUÍDA":state.over?"GAME OVER":"PAUSADO",state.w/2,state.h/2-12);
@@ -201,7 +204,9 @@
   function togglePause(){if(!state.active||state.over||state.victory)return;state.paused=!state.paused;if(!state.paused){state.last=0;requestAnimationFrame(frame);}else draw();}
   window.addEventListener("keydown",e=>{if(!state.active)return;if(["Space","Escape","Enter","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();if(e.code==="Space"){teleport();e.stopImmediatePropagation();return;}if(e.code==="Escape"||e.code==="KeyP"){e.stopImmediatePropagation();if(state.over||state.victory)exit();else togglePause();return;}if(state.over&&e.code==="Enter"){launch();return;}if(state.victory&&e.code==="Enter"){exit();return;}if(state.paused&&e.code==="Enter"){togglePause();return;}keys.add(e.code);},true);
   window.addEventListener("keyup",e=>keys.delete(e.code),true);
-  canvas.addEventListener("pointerdown",e=>{if(!state.active||state.paused||state.over||state.victory)return;if(e.pointerType==="touch"||e.pointerType==="pen"){state.joyPointer=e.pointerId;state.joystick={x:0,y:0,originX:e.clientX,originY:e.clientY};canvas.setPointerCapture?.(e.pointerId);}},true);
+  canvas.addEventListener("pointerdown",e=>{if(!state.active||state.paused||state.over||state.victory)return;
+    if(Math.hypot(e.clientX-(state.w-48),e.clientY-(state.h-74))<=34){e.preventDefault();teleport();return;}
+    if(e.pointerType==="touch"||e.pointerType==="pen"){state.joyPointer=e.pointerId;state.joystick={x:0,y:0,originX:e.clientX,originY:e.clientY};canvas.setPointerCapture?.(e.pointerId);}},true);
   canvas.addEventListener("pointermove",e=>{if(state.joyPointer!==e.pointerId||!state.joystick)return;const dx=e.clientX-state.joystick.originX,dy=e.clientY-state.joystick.originY,l=Math.max(1,Math.hypot(dx,dy));state.joystick.x=clamp(dx/Math.max(35,l),-1,1);state.joystick.y=clamp(dy/Math.max(35,l),-1,1);},true);
   function release(e){if(state.joyPointer===e.pointerId){state.joyPointer=null;state.joystick=null;}}
   canvas.addEventListener("pointerup",release);canvas.addEventListener("pointercancel",release);
