@@ -12,9 +12,9 @@
     const RECORD_KEYS = {
         originalPhase1: "onRedOriginalPhase1Best",
         originalPhase2: "onRedOriginalPhase2Best",
-        originalPhase3: "onRedOriginalPhase3Best",
         trainingPhase1: "onRedTrainingPhase1Best",
         trainingPhase2: "onRedTrainingPhase2Best",
+        originalPhase3: "onRedOriginalPhase3Best",
         trainingPhase3: "onRedTrainingPhase3Best"
     };
     const volumeSlider = $("volumeSlider");
@@ -51,9 +51,9 @@
         const scores = {
             originalPhase1: formatScore(readScore(RECORD_KEYS.originalPhase1)),
             originalPhase2: formatScore(readScore(RECORD_KEYS.originalPhase2)),
-            originalPhase3: formatScore(readScore(RECORD_KEYS.originalPhase3)),
             trainingPhase1: formatScore(readScore(RECORD_KEYS.trainingPhase1)),
             trainingPhase2: formatScore(readScore(RECORD_KEYS.trainingPhase2)),
+            originalPhase3: formatScore(readScore(RECORD_KEYS.originalPhase3)),
             trainingPhase3: formatScore(readScore(RECORD_KEYS.trainingPhase3))
         };
         if (bestScore) bestScore.textContent = scores.originalPhase1;
@@ -136,7 +136,7 @@
         try { window.ONREDPhase2Game?.exit(); window.ONREDPhase3Game?.exit(); } catch (exitError) {
             console.error("[ON RED] Falha ao encerrar o runtime:", exitError);
         }
-        showRuntimeError(event.message || "Erro ao carregar ou executar o runtime da fase.");
+        showRuntimeError(event.message || "Erro ao carregar ou executar a fase.");
     });
     function startMode(mode, phase) {
         const runtime = phase === 2 ? window.ONREDPhase2Game : phase === 3 ? window.ONREDPhase3Game : null;
@@ -153,8 +153,8 @@
         window.ONREDGameMode = { mode, phase };
         hideMenu();
         try {
-            if (phase === 2 || phase === 3) runtime.start();
-            else window.startONREDGame();
+            if (phase === 1) window.startONREDGame();
+            else runtime.start();
         } catch (error) {
             console.error("[ON RED] Falha ao iniciar a fase:", error);
             showRuntimeError(error && error.message ? error.message : "Falha inesperada ao iniciar.");
