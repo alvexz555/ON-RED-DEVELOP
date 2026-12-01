@@ -15,6 +15,7 @@
     emitterInterval: 7, emitterWarning: 1.1, emitterActive: 3.2,
     zoneRadius: 54, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
     minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 60,
+    minionSeparation: 30, minionSeparationForce: 1.65,
     mergeHeal: 25, mergeScore: 1000, mergeInterval: 7, mergeLifetime: 13,
     pingPongMinInterval: 16, pingPongMaxInterval: 22, pingPongSpeed: 560, pingPongLifetime: 12,
     electricCost: 1, electricDamage: 200, electricHitChance: .65, electricCooldown: 2.5,
@@ -196,7 +197,8 @@
     return true;
   }
   function electricStrike(){
-    if(!state.active||state.paused||state.over||state.victory||!state.boss||state.electricCooldown>0||state.lives<T.electricCost)return false;
+    // Preserve the final life: the electric strike is unavailable at 1 life.
+    if(!state.active||state.paused||state.over||state.victory||!state.boss||state.electricCooldown>0||state.lives<=1)return false;
     state.lives-=T.electricCost;state.electricCooldown=T.electricCooldown;
     const b=state.boss,hit=Math.random()<T.electricHitChance;
     const endX=hit?b.x:state.x+(b.x-state.x)*rand(.45,.8),endY=hit?b.y:state.y+(b.y-state.y)*rand(.45,.8);
@@ -348,16 +350,42 @@
         if(state.minionRespawnTimer<=0)state.minionRespawnTimer=T.minionWaveDelay;
         else{state.minionRespawnTimer-=dt;if(state.minionRespawnTimer<=0){state.minionsSpawned=0;state.spawnTimer=.6;}}
       }
-      for(const m of state.minions){
+      for(let i=0;i<state.minions.length;i++){
+        const m=state.minions[i];
         m.hitLock=Math.max(0,m.hitLock-dt);m.dash-=dt;
         const dx=state.x-m.x,dy=state.y-m.y,d=Math.hypot(dx,dy)||1;
         const speed=m.dash<=0?T.minionDashSpeed:T.minionSpeed;
         if(m.dash<=0&&d<220)m.dash=rand(1.8,3.1);
-        m.vx=dx/d*speed;m.vy=dy/d*speed;m.x+=m.vx*dt;m.y+=m.vy*dt;
+        // Pursuit plus local separation: they flank instead of occupying the same point.
+        let sepX=0,sepY=0;
+        for(let j=0;j<state.minions.length;j++){
+          if(i===j)continue;
+          const other=state.minions[j],sx=m.x-other.x,sy=m.y-other.y,sd=Math.hypot(sx,sy)||.001;
+          const minGap=m.r+other.r+T.minionSeparation;
+          if(sd<minGap){const weight=(minGap-sd)/minGap;sepX+=(sx/sd)*weight;sepY+=(sy/sd)*weight;}
+        }
+        let steerX=dx/d+sepX*T.minionSeparationForce;
+        let steerY=dy/d+sepY*T.minionSeparationForce;
+        const steerLength=Math.hypot(steerX,steerY)||1;
+        m.vx=steerX/steerLength*speed;m.vy=steerY/steerLength*speed;
+        m.x+=m.vx*dt;m.y+=m.vy*dt;
         m.x=clamp(m.x,12,state.w-12);m.y=clamp(m.y,12,state.h-12);
         if(Math.hypot(state.x-m.x,state.y-m.y)<T.playerRadius+m.r)damage(T.contactDamage);
         // Minions perseguem o jogador, mas nunca causam dano ao Boss.
         if(m.hitLock<=0&&Math.hypot(m.x-b.x,m.y-b.y)<b.r+m.r)m.hitLock=.45;
+      }
+      // Hard separation pass prevents residual overlap after fast dashes or close spawns.
+      for(let pass=0;pass<3;pass++){
+        for(let i=0;i<state.minions.length;i++)for(let j=i+1;j<state.minions.length;j++){
+          const a=state.minions[i],other=state.minions[j],dx=a.x-other.x,dy=a.y-other.y;
+          const distance=Math.hypot(dx,dy)||.001,gap=a.r+other.r+T.minionSeparation;
+          if(distance<gap){
+            const nx=distance>.01?dx/distance:(i%2===0?1:-1),ny=distance>.01?dy/distance:0;
+            const push=(gap-distance)/2;
+            a.x=clamp(a.x+nx*push,12,state.w-12);a.y=clamp(a.y+ny*push,12,state.h-12);
+            other.x=clamp(other.x-nx*push,12,state.w-12);other.y=clamp(other.y-ny*push,12,state.h-12);
+          }
+        }
       }
       if(b.hp<=0){state.victory=true;state.bossExplosion=.8;if(window.ONREDAudio)window.ONREDAudio.play("victory");finishVictory();}
       updatePingPong(dt);
@@ -416,7 +444,7 @@
     ctx.beginPath();ctx.arc(tx,ty,27,0,Math.PI*2);ctx.fillStyle=state.teleport<=0?"rgba(22,139,255,.88)":"rgba(70,80,95,.8)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle="#FFFFFF";ctx.font="bold 17px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("↯",tx,ty);
     ctx.textBaseline="alphabetic";ctx.textAlign="right";ctx.font="bold 10px Arial";ctx.fillStyle="#FFFFFF";ctx.fillText(state.teleport<=0?"TELETRANSPORTE":"RECARGA "+state.teleport.toFixed(1)+"s",state.w-14,state.h-29);
-    if(state.boss){const ax=state.w-118,ay=state.h-74,ready=state.electricCooldown<=0&&state.lives>0;ctx.beginPath();ctx.arc(ax,ay,27,0,Math.PI*2);ctx.fillStyle=ready?"rgba(255,48,64,.9)":"rgba(75,65,75,.85)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#FFFFFF";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ϟ",ax,ay);ctx.textBaseline="alphabetic";ctx.font="bold 9px Arial";ctx.fillText("RAIO · 1 VIDA",ax,ay+43);}
+    if(state.boss){const ax=state.w-118,ay=state.h-74,ready=state.electricCooldown<=0&&state.lives>1;ctx.beginPath();ctx.arc(ax,ay,27,0,Math.PI*2);ctx.fillStyle=ready?"rgba(255,48,64,.9)":"rgba(75,65,75,.85)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#FFFFFF";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ϟ",ax,ay);ctx.textBaseline="alphabetic";ctx.font="bold 9px Arial";ctx.fillText(state.lives<=1?"BLOQUEADO":"RAIO · 1 VIDA",ax,ay+43);}
     if(state.mergeMessageTimer>0){ctx.fillStyle="#FF7180";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText(state.mergeMessage||"",state.w/2,state.h-112);}
     if(state.fullHpMerges>0){ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.fillText("MERGES "+state.fullHpMerges+"/3",14,122);}
     if(state.victory){
