@@ -42,7 +42,8 @@
       const inZone=state.zones.some(z=>Math.hypot(x-z.x,y-z.y)<z.r+35);
       const onLaser=state.emitter?.phase==="active" && laserHit(x,y,state.emitter.angle,16);
       const nearBoss=state.boss && Math.hypot(x-state.boss.x,y-state.boss.y)<state.boss.r+80;
-      if(!inZone&&!onLaser&&!nearBoss&&Math.hypot(x-state.x,y-state.y)>T.teleportMinDistance) return {x,y};
+      const nearMinion=state.minions.some(m=>Math.hypot(x-m.x,y-m.y)<m.r+32);
+      if(!inZone&&!onLaser&&!nearBoss&&!nearMinion&&Math.hypot(x-state.x,y-state.y)>T.teleportMinDistance) return {x,y};
     }
     return {x:state.w/2,y:state.h/2};
   }
@@ -92,7 +93,6 @@
   }
   function finishVictory(){
     saveBest();
-    try{localStorage.setItem("onRedPhase4Unlocked","true");}catch(_){}
     if(window.ONREDGameMode?.mode==="original"&&window.ONREDModeManager?.handlePhaseVictory){
       if(window.ONREDModeManager.handlePhaseVictory(3))return;
     }
@@ -183,6 +183,14 @@
       ctx.fillStyle="#FFF";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText("BOSS HEXAGONAL · "+Math.ceil(b.hp),state.w/2,13);
       for(const m of state.minions){polygon(m.x,m.y,m.r,4,Math.PI/4,"#58BFFF","#FFFFFF");}
     }
+    if(state.victory&&state.bossExplosion>0){
+      const progress=1-state.bossExplosion/.8, radius=18+progress*150;
+      ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=state.bossExplosion/.8;
+      const flash=ctx.createRadialGradient(state.boss?.x||state.w/2,state.boss?.y||state.h/2,2,state.boss?.x||state.w/2,state.boss?.y||state.h/2,radius);
+      flash.addColorStop(0,"rgba(255,255,255,.9)");flash.addColorStop(.3,"rgba(88,191,255,.65)");flash.addColorStop(1,"rgba(22,139,255,0)");
+      ctx.fillStyle=flash;ctx.beginPath();ctx.arc(state.boss?.x||state.w/2,state.boss?.y||state.h/2,radius,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#FFFFFF";ctx.lineWidth=5;ctx.beginPath();ctx.arc(state.boss?.x||state.w/2,state.boss?.y||state.h/2,radius,0,Math.PI*2);ctx.stroke();ctx.restore();
+    }
     ctx.beginPath();ctx.arc(state.x,state.y,T.playerRadius,0,Math.PI*2);ctx.fillStyle="#FFFFFF";ctx.shadowColor="#FFFFFF";ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
     for(const p of state.particles){ctx.globalAlpha=clamp(p.t/.35,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);}ctx.globalAlpha=1;
     ctx.fillStyle="#FFF";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(String(Math.floor(state.score)).padStart(6,"0"),state.w/2,48);
@@ -198,7 +206,7 @@
       ctx.fillStyle="#58BFFF";ctx.font="bold 13px Arial";ctx.fillText(state.victory?"OS MINIONS DERROTARAM O PRÓPRIO BOSS": "ENTER PARA "+(state.paused?"CONTINUAR":"REINICIAR")+" · ESC PARA MENU",state.w/2,state.h/2+22);
     }
   }
-  function frame(ts){if(!state.active)return;const dt=state.last?Math.min((ts-state.last)/1000,.04):0;state.last=ts;update(dt);draw();if(!state.paused&&!state.over&&!state.victory)requestAnimationFrame(frame);}
+  function frame(ts){if(!state.active)return;const dt=state.last?Math.min((ts-state.last)/1000,.04):0;state.last=ts;update(dt);if(state.victory&&state.bossExplosion>0)state.bossExplosion=Math.max(0,state.bossExplosion-dt);draw();if(!state.paused&&!state.over&&(!state.victory||state.bossExplosion>0))requestAnimationFrame(frame);}
   function launch(){resize();const mode=window.ONREDGameMode?.mode==="training"?"training":"original";let best=0;try{best=Number(localStorage.getItem(mode==="training"?"onRedTrainingPhase3Best":"onRedOriginalPhase3Best")||0)||0;}catch(_){}Object.assign(state,{active:true,paused:false,over:false,victory:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,score:0,best,teleport:0,invuln:0,emitter:null,emitterTimer:2,zones:[],zoneTimer:4,suction:0,recovery:0,freeze:0,freezeNext:0,minions:[],boss:null,spawnTimer:0,damageLock:0,particles:[],bossExplosion:0});document.getElementById("mainMenu")?.classList.add("hidden");document.getElementById("pauseButton")&&(document.getElementById("pauseButton").style.display="flex");requestAnimationFrame(frame);}
   function exit(){state.active=false;state.paused=false;document.getElementById("pauseButton")&&(document.getElementById("pauseButton").style.display="none");document.getElementById("mainMenu")?.classList.remove("hidden");}
   function togglePause(){if(!state.active||state.over||state.victory)return;state.paused=!state.paused;if(!state.paused){state.last=0;requestAnimationFrame(frame);}else draw();}
