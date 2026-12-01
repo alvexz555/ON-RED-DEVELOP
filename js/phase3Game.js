@@ -13,9 +13,9 @@
     playerSpeed: 250, playerRadius: 11, maxHP: 50, maxLives: 8, bossAt: 9000,
     teleportCooldown: 5, teleportMinDistance: 150,
     emitterInterval: 7, emitterWarning: 1.1, emitterActive: 3.2,
-    zoneRadius: 54, zoneInterval: 8, zoneRecovery: 1.2,
+    zoneRadius: 54, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
     minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430,
-    bossHP: 1200, minionDamage: 100, contactDamage: 20
+    bossHP: 1200, minionDamage: 100, contactDamage: 25
   };
   const ui = {
     mainMenu: document.getElementById("mainMenu"),
@@ -35,7 +35,7 @@
   const state = {
     active:false, paused:false, over:false, victory:false, gameOverShown:false, last:0, time:0,
     w:0,h:0,x:0,y:0,hp:T.maxHP,lives:T.maxLives,score:0,best:0,teleport:0,invuln:0,
-    emitter:null,emitterTimer:2,zones:[],zoneTimer:4,suction:0,recovery:0,
+    emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,recovery:0,
     freeze:0,freezeNext:0,minions:[],boss:null,spawnTimer:0,damageLock:0,
     bossExplosion:0,joystick:null,joyPointer:null
   };
@@ -160,9 +160,15 @@
     return false;
   }
   function spawnZone(){
-    if(state.zones.length>=3)return;
-    let p={x:rand(70,state.w-70),y:rand(90,state.h-70),r:T.zoneRadius,pulse:rand(0,6)};
-    if(Math.hypot(p.x-state.x,p.y-state.y)>110)state.zones.push(p);
+    if(state.zones.length>=3)return false;
+    for(let attempt=0;attempt<35;attempt++){
+      const p={x:rand(70,state.w-70),y:rand(90,state.h-70),r:T.zoneRadius,pulse:rand(0,6),life:rand(T.zoneMinLife,T.zoneMaxLife)};
+      const farFromPlayer=Math.hypot(p.x-state.x,p.y-state.y)>145;
+      const farFromOtherZones=state.zones.every(z=>Math.hypot(p.x-z.x,p.y-z.y)>T.zoneRadius*2.15);
+      const clearOfLaser=!state.emitter||state.emitter.phase!=="active"||!laserHit(p.x,p.y,state.emitter.angle,T.zoneRadius*.55);
+      if(farFromPlayer&&farFromOtherZones&&clearOfLaser){state.zones.push(p);return true;}
+    }
+    return false;
   }
   function spawnMinion(){
     if(!state.boss||state.minions.length>=T.minionLimit)return;
@@ -230,17 +236,21 @@
     state.y=clamp(state.y, T.playerRadius+22,state.h-T.playerRadius);
     if(state.emitter){
       const e=state.emitter;e.timer-=dt;
-      if(e.phase==="warning"){e.angle+=dt*.28;if(e.timer<=0){e.phase="active";e.timer=T.emitterActive;}}
-      else {e.angle+=dt*.9;if(laserHit(state.x,state.y,e.angle,13))damage(18);if(e.timer<=0)state.emitter=null;}
+      if(e.phase==="warning"){e.angle+=dt*.28*e.spin;if(e.timer<=0){e.phase="active";e.timer=T.emitterActive;}}
+      else {e.angle+=dt*.9*e.spin;if(laserHit(state.x,state.y,e.angle,13))damage(25);if(e.timer<=0)state.emitter=null;}
     } else if(!state.boss){
       state.emitterTimer-=dt;
-      if(state.emitterTimer<=0){state.emitter={x:state.w/2,y:state.h/2,angle:rand(0,6),phase:"warning",timer:T.emitterWarning};state.emitterTimer=T.emitterInterval;}
+      if(state.emitterTimer<=0){state.emitter={x:state.w/2,y:state.h/2,angle:rand(0,6),spin:Math.random()<.5?-1:1,phase:"warning",timer:T.emitterWarning};state.emitterTimer=T.emitterInterval;}
     }
     if(!state.boss){
       state.zoneTimer-=dt;
-      if(state.zoneTimer<=0){spawnZone();state.zoneTimer=T.zoneInterval;}
+      if(state.zoneTimer<=0){
+        spawnZone();
+        state.zoneTimer=rand(T.zoneMinInterval,T.zoneMaxInterval);
+      }
       let inside=false;
-      for(const z of state.zones){z.pulse+=dt*3;if(Math.hypot(state.x-z.x,state.y-z.y)<z.r+T.playerRadius)inside=true;}
+      for(const z of state.zones){z.pulse+=dt*3;z.life-=dt;if(Math.hypot(state.x-z.x,state.y-z.y)<z.r+T.playerRadius)inside=true;}
+      state.zones=state.zones.filter(z=>z.life>0);
       if(inside){state.suction=Math.max(state.suction,.45);state.recovery=0;}
       else if(state.suction>0){state.recovery+=dt;if(state.recovery>T.zoneRecovery)state.suction=0;}
     } else {
@@ -250,7 +260,7 @@
       if(bossDistance<bossContact){
         state.x=b.x+bossDx/bossDistance*(bossContact+1);
         state.y=b.y+bossDy/bossDistance*(bossContact+1);
-        damage(24);
+        damage(25);
       }
       state.spawnTimer-=dt;if(state.spawnTimer<=0){spawnMinion();state.spawnTimer=1.8;}
       for(const m of state.minions){
@@ -333,7 +343,7 @@
     const mode=window.ONREDGameMode?.mode==="training"?"training":"original";
     let best=0;
     try{best=Number(localStorage.getItem(mode==="training"?"onRedTrainingPhase3Best":"onRedOriginalPhase3Best")||0)||0;}catch(_){}
-    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,zones:[],zoneTimer:4,suction:0,recovery:0,freeze:0,freezeNext:0,minions:[],boss:null,spawnTimer:0,damageLock:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
+    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,recovery:0,freeze:0,freezeNext:0,minions:[],boss:null,spawnTimer:0,damageLock:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
     hideAllScreens();
     if(ui.mainMenu)ui.mainMenu.classList.add("hidden");
     if(ui.pauseButton)ui.pauseButton.style.display="flex";
