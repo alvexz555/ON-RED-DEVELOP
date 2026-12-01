@@ -89,7 +89,12 @@
                 <span class="phase-status">DISPONÍVEL</span>
                 <div class="phase-mode-actions"><button type="button" id="phaseTwoOriginalButton" class="menu-button play-button">MODO CLÁSSICO</button><button type="button" id="phaseTwoTrainingButton" class="menu-button">TREINO</button></div>
             </article>
-            <div class="menu-panel-note">As fases futuras serão liberadas por atualização.</div>
+            <article class="phase-card phase-development">
+                <div><span class="phase-number">FASE 03</span><h3>ON RED · RUPTURA</h3><p>Enfrente uma pressão maior, sobreviva às serras carmesins e derrote o novo chefe.</p></div>
+                <span class="phase-status">VERSÃO INICIAL</span>
+                <div class="phase-mode-actions"><button type="button" id="phaseThreeOriginalButton" class="menu-button play-button">MODO CLÁSSICO</button><button type="button" id="phaseThreeTrainingButton" class="menu-button">TREINO</button></div>
+            </article>
+            <div class="menu-panel-note">A Fase 3 está em sua primeira versão de balanceamento.</div>
             <button type="button" class="menu-button menu-back" data-menu-back>VOLTAR</button>
         </section>
 
@@ -99,11 +104,13 @@
                 <h3 class="record-group-title">MODO CLASSICO</h3>
                 <div class="record-card"><span class="score-label">FASE 01 · ON RED</span><strong id="recordOriginalPhase1" class="record-value">000000</strong><span class="record-caption">Melhor pontuação na fase 1</span></div>
                 <div class="record-card"><span class="score-label">FASE 02 · SOBRECARGA</span><strong id="recordOriginalPhase2" class="record-value">000000</strong><span class="record-caption">Melhor pontuação na fase 2</span></div>
+                <div class="record-card"><span class="score-label">FASE 03 · RUPTURA</span><strong id="recordOriginalPhase3" class="record-value">000000</strong><span class="record-caption">Melhor pontuação na fase 3</span></div>
             </div>
             <div class="record-group">
                 <h3 class="record-group-title">MODO TREINO</h3>
                 <div class="record-card"><span class="score-label">FASE 01 · ON RED</span><strong id="recordTrainingPhase1" class="record-value">000000</strong><span class="record-caption">Recorde individual de treino</span></div>
                 <div class="record-card"><span class="score-label">FASE 02 · SOBRECARGA</span><strong id="recordTrainingPhase2" class="record-value">000000</strong><span class="record-caption">Recorde individual de treino</span></div>
+                <div class="record-card"><span class="score-label">FASE 03 · RUPTURA</span><strong id="recordTrainingPhase3" class="record-value">000000</strong><span class="record-caption">Recorde individual de treino</span></div>
             </div>
             <div class="record-card record-upcoming"><span class="score-label">RANKING MUNDIAL</span><strong>EM BREVE</strong><span class="record-caption">O placar online será adicionado em uma atualização futura.</span></div>
             <button type="button" class="menu-button menu-back" data-menu-back>VOLTAR</button>
@@ -370,6 +377,8 @@
 
     <!-- PHASE 2 · ISOLATED DEVELOPMENT RUNTIME -->
     <script src="./js/phase2Game.js"></script>
+    <!-- PHASE 3 · ISOLATED FIRST VERSION -->
+    <script src="./js/phase3Game.js"></script>
 
 </body>
 </html>
