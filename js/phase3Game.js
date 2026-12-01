@@ -21,7 +21,7 @@
     mergeHeal: 25, mergeScore: 1000, mergeInterval: 7, mergeLifetime: 13,
     pingPongMinInterval: 16, pingPongMaxInterval: 22, pingPongSpeed: 560, pingPongLifetime: 12,
     electricCost: 1, electricDamage: 200, electricHitChance: .65, electricCooldown: 2.5,
-    bossHP: 1200, contactDamage: 25
+    bossHP: 2400, bossRegenDelay: 40, bossRegenPerSecond: 5, contactDamage: 25
   };
   const ui = {
     mainMenu: document.getElementById("mainMenu"),
@@ -48,7 +48,7 @@
     merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,
     freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,
     pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),
-    electricCooldown:0,lightningEffects:[],damageLock:0,
+    electricCooldown:0,lightningEffects:[],damageLock:0,bossIdleTimer:0,
     bossExplosion:0,joystick:null,joyPointer:null
   };
   function showScreen(element){
@@ -210,7 +210,7 @@
     const points=[],dx=endX-state.x,dy=endY-state.y,length=Math.hypot(dx,dy)||1,nx=-dy/length,ny=dx/length;
     for(let i=0;i<=8;i++){const t=i/8,off=(i===0||i===8)?0:rand(-18,18);points.push({x:state.x+dx*t+nx*off,y:state.y+dy*t+ny*off});}
     state.lightningEffects.push({points,life:.38,maxLife:.38,hit});
-    if(hit){b.hp=Math.max(0,b.hp-T.electricDamage);burst(b.x,b.y,"#8CEBFF");if(window.ONREDAudio)window.ONREDAudio.play("damage");}
+    if(hit){b.hp=Math.max(0,b.hp-T.electricDamage);state.bossIdleTimer=0;burst(b.x,b.y,"#8CEBFF");if(window.ONREDAudio)window.ONREDAudio.play("damage");}
     else burst(endX,endY,"#58BFFF");
     if(b.hp<=0){state.victory=true;state.bossExplosion=.8;if(window.ONREDAudio)window.ONREDAudio.play("victory");finishVictory();}
     else if(state.lives<=0){state.hp=0;state.over=true;triggerGameOver();}
@@ -222,7 +222,10 @@
     for(const orb of state.merges){
       orb.life-=dt;orb.pulse+=dt*3.2;
       if(Math.hypot(state.x-orb.x,state.y-orb.y)<orb.r+T.playerRadius){
-        if(state.hp<T.maxHP){
+        if(state.boss){
+          if(state.lives<T.maxLives){state.lives++;state.mergeMessage="MERGE · +1 VIDA";burst(state.x,state.y,"#FF5264");}
+          else state.mergeMessage="VIDAS NO MÁXIMO";
+        }else if(state.hp<T.maxHP){
           const healed=Math.min(T.mergeHeal,T.maxHP-state.hp);state.hp+=healed;state.score+=T.mergeScore;state.fullHpMerges=0;
           state.mergeMessage="MERGE · +"+healed+" HP · +1000";
         }else if(state.lives<T.maxLives){
@@ -261,7 +264,7 @@
     state.boss={x:state.w/2,y:state.h/2,r:Math.min(66,Math.min(state.w,state.h)*.16),
       hp:T.bossHP,max:T.bossHP,angle:0,orbit:0};
     state.minions=[];state.minionsSpawned=0;state.minionRespawnTimer=0;state.spawnTimer=.6;
-    state.pingPong=null;state.pingPongTimer=rand(T.pingPongMinInterval,T.pingPongMaxInterval);
+    state.pingPong=null;state.pingPongTimer=rand(T.pingPongMinInterval,T.pingPongMaxInterval);state.bossIdleTimer=0;
     if(window.ONREDAudio)window.ONREDAudio.playMusic("boss");
   }
   function saveBest(){
@@ -352,6 +355,8 @@
       }
     } else {
       const b=state.boss;b.orbit+=dt*1.3;
+      state.bossIdleTimer+=dt;
+      if(state.bossIdleTimer>=T.bossRegenDelay&&b.hp<b.max){b.hp=Math.min(b.max,b.hp+T.bossRegenPerSecond*dt);}
       const bossDx=state.x-b.x,bossDy=state.y-b.y,bossDistance=Math.hypot(bossDx,bossDy)||1;
       const bossContact=b.r+T.playerRadius;
       if(bossDistance<bossContact){
@@ -451,7 +456,7 @@
       const b=state.boss;polygon(b.x,b.y,b.r,6,Math.PI/6,"#168BFF","#8CCBFF");
       for(let i=0;i<4;i++){const a=b.orbit+i*Math.PI/2;const x=b.x+Math.cos(a)*(b.r+20),y=b.y+Math.sin(a)*(b.r+20);ctx.save();ctx.translate(x,y);ctx.rotate(-a);ctx.fillStyle="#58BFFF";ctx.fillRect(-8,-8,16,16);ctx.restore();}
       ctx.fillStyle="#263648";ctx.fillRect(state.w*.2,18,state.w*.6,8);ctx.fillStyle="#168BFF";ctx.fillRect(state.w*.2,18,state.w*.6*(b.hp/b.max),8);
-      ctx.fillStyle="#FFF";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText("BOSS HEXAGONAL · "+Math.ceil(b.hp),state.w/2,13);
+      ctx.fillStyle="#FFF";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText("BOSS HEXAGONAL · "+Math.ceil(b.hp)+(state.bossIdleTimer>=T.bossRegenDelay&&b.hp<b.max?" · REGENERANDO +5 HP/s":""),state.w/2,13);
       for(const m of state.minions){polygon(m.x,m.y,m.r,4,Math.PI/4,"#58BFFF","#FFFFFF");}
       if(state.pingPong){ctx.save();ctx.shadowColor="#FFFFFF";ctx.shadowBlur=16;ctx.beginPath();ctx.arc(state.pingPong.x,state.pingPong.y,state.pingPong.r,0,Math.PI*2);ctx.fillStyle="#FFFFFF";ctx.fill();ctx.strokeStyle="#58BFFF";ctx.lineWidth=2;ctx.stroke();ctx.restore();}
     }
@@ -507,7 +512,7 @@
     const mode=window.ONREDGameMode?.mode==="training"?"training":"original";
     let best=0;
     try{best=Number(localStorage.getItem(mode==="training"?"onRedTrainingPhase3Best":"onRedOriginalPhase3Best")||0)||0;}catch(_){}
-    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,recovery:0,suctionDamageTimer:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
+    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,recovery:0,suctionDamageTimer:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,bossIdleTimer:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
     hideAllScreens();
     if(ui.mainMenu)ui.mainMenu.classList.add("hidden");
     if(ui.pauseButton)ui.pauseButton.style.display="flex";
