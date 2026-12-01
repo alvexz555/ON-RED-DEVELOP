@@ -178,13 +178,34 @@
             return;
         }
         $("playButton")?.addEventListener("click", () => startMode("original", 1));
-        $("phaseOneOriginalButton")?.addEventListener("click", () => startMode("original", 1));
-        $("phaseOneTrainingButton")?.addEventListener("click", () => startMode("training", 1));
-        $("phaseTwoOriginalButton")?.addEventListener("click", () => startMode("original", 2));
-        $("phaseTwoTrainingButton")?.addEventListener("click", () => startMode("training", 2));
-        $("phaseThreeOriginalButton")?.addEventListener("click", () => startMode("original", 3));
-        $("phaseThreeTrainingButton")?.addEventListener("click", () => startMode("training", 3));
-        $("phasesButton")?.addEventListener("click", () => openPanel("phasesPanel"));
+        const bindMenuAction = (id, action) => {
+            const button = $(id);
+            if (!button) {
+                console.error("[ON RED] Botão de menu não encontrado:", id);
+                return;
+            }
+            let lastTouchAction = 0;
+            button.addEventListener("pointerup", event => {
+                if (event.pointerType === "mouse") return;
+                event.preventDefault();
+                event.stopPropagation();
+                lastTouchAction = Date.now();
+                action();
+            }, { passive: false });
+            button.addEventListener("click", event => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (Date.now() - lastTouchAction < 800) return;
+                action();
+            });
+        };
+        bindMenuAction("phaseOneOriginalButton", () => startMode("original", 1));
+        bindMenuAction("phaseOneTrainingButton", () => startMode("training", 1));
+        bindMenuAction("phaseTwoOriginalButton", () => startMode("original", 2));
+        bindMenuAction("phaseTwoTrainingButton", () => startMode("training", 2));
+        bindMenuAction("phaseThreeOriginalButton", () => startMode("original", 3));
+        bindMenuAction("phaseThreeTrainingButton", () => startMode("training", 3));
+        bindMenuAction("phasesButton", () => openPanel("phasesPanel"));
         $("recordsButton")?.addEventListener("click", () => openPanel("recordsPanel"));
         $("instructionsButton")?.addEventListener("click", () => openPanel("instructionsPanel"));
         $("settingsButton")?.addEventListener("click", () => openPanel("settingsPanel"));
