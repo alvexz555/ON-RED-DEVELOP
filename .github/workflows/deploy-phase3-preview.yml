@@ -1,0 +1,40 @@
+name: Deploy ON RED Phase 3 Preview
+
+on:
+  push:
+    branches:
+      - preview/phase3-integration-2026-12-01
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: on-red-deploy
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Phase 3 preview
+        uses: actions/checkout@v4
+        with:
+          ref: preview/phase3-integration-2026-12-01
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Phase 3 preview
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: phase3-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .
+      - name: Deploy Phase 3 preview
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: phase3-preview-${{ github.run_id }}-${{ github.run_attempt }}
