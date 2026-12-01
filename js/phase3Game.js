@@ -32,6 +32,9 @@
     retryButton: document.getElementById("retryButton"),
     gameOverMenuButton: document.getElementById("gameOverMenuButton")
   };
+  // Helpers must exist before the initial state evaluates zoneTimer.
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const rand=(a,b)=>a+Math.random()*(b-a);
   const state = {
     active:false, paused:false, over:false, victory:false, gameOverShown:false, last:0, time:0,
     w:0,h:0,x:0,y:0,hp:T.maxHP,lives:T.maxLives,score:0,best:0,teleport:0,invuln:0,
@@ -39,8 +42,6 @@
     freeze:0,freezeNext:0,minions:[],boss:null,spawnTimer:0,damageLock:0,
     bossExplosion:0,joystick:null,joyPointer:null
   };
-  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const rand=(a,b)=>a+Math.random()*(b-a);
   function showScreen(element){
     if(!element)return;
     element.classList.add("active");
