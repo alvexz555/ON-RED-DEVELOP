@@ -14,8 +14,11 @@
     teleportCooldown: 5, teleportMinDistance: 150,
     emitterInterval: 7, emitterWarning: 1.1, emitterActive: 3.2,
     zoneRadius: 54, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
-    minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430,
-    bossHP: 1200, minionDamage: 100, contactDamage: 25
+    minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 60,
+    mergeHeal: 25, mergeScore: 1000, mergeInterval: 7, mergeLifetime: 13,
+    pingPongMinInterval: 16, pingPongMaxInterval: 22, pingPongSpeed: 560, pingPongLifetime: 12,
+    electricCost: 1, electricDamage: 200, electricHitChance: .65, electricCooldown: 2.5,
+    bossHP: 1200, contactDamage: 25
   };
   const ui = {
     mainMenu: document.getElementById("mainMenu"),
@@ -39,7 +42,10 @@
     active:false, paused:false, over:false, victory:false, gameOverShown:false, last:0, time:0,
     w:0,h:0,x:0,y:0,hp:T.maxHP,lives:T.maxLives,score:0,best:0,teleport:0,invuln:0,
     emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,recovery:0,
-    freeze:0,freezeNext:0,minions:[],boss:null,spawnTimer:0,damageLock:0,
+    merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,
+    freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,
+    pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),
+    electricCooldown:0,lightningEffects:[],damageLock:0,
     bossExplosion:0,joystick:null,joyPointer:null
   };
   function showScreen(element){
@@ -177,11 +183,78 @@
     state.minions.push({x:state.boss.x+Math.cos(a)*d,y:state.boss.y+Math.sin(a)*d,
       vx:0,vy:0,r:12,dash:rand(1.4,3),hitLock:0,stun:0});
   }
+  function spawnMerge(){
+    const margin=42;
+    state.merges.push({x:rand(margin,Math.max(margin,state.w-margin)),y:rand(90,Math.max(90,state.h-70)),r:9,life:T.mergeLifetime,pulse:rand(0,6.28)});
+    if(state.merges.length>3)state.merges.shift();
+  }
+  function spawnPingPong(){
+    if(!state.boss||state.pingPong||state.minions.length===0)return false;
+    let x=rand(35,state.w-35),y=rand(80,state.h-80);
+    for(let i=0;i<30&&Math.hypot(x-state.x,y-state.y)<100;i++){x=rand(35,state.w-35);y=rand(80,state.h-80);}
+    state.pingPong={x,y,vx:0,vy:0,r:10,life:T.pingPongLifetime,launched:false};
+    return true;
+  }
+  function electricStrike(){
+    if(!state.active||state.paused||state.over||state.victory||!state.boss||state.electricCooldown>0||state.lives<T.electricCost)return false;
+    state.lives-=T.electricCost;state.electricCooldown=T.electricCooldown;
+    const b=state.boss,hit=Math.random()<T.electricHitChance;
+    const endX=hit?b.x:state.x+(b.x-state.x)*rand(.45,.8),endY=hit?b.y:state.y+(b.y-state.y)*rand(.45,.8);
+    const points=[],dx=endX-state.x,dy=endY-state.y,length=Math.hypot(dx,dy)||1,nx=-dy/length,ny=dx/length;
+    for(let i=0;i<=8;i++){const t=i/8,off=(i===0||i===8)?0:rand(-18,18);points.push({x:state.x+dx*t+nx*off,y:state.y+dy*t+ny*off});}
+    state.lightningEffects.push({points,life:.38,maxLife:.38,hit});
+    if(hit){b.hp=Math.max(0,b.hp-T.electricDamage);burst(b.x,b.y,"#8CEBFF");if(window.ONREDAudio)window.ONREDAudio.play("damage");}
+    else burst(endX,endY,"#58BFFF");
+    if(b.hp<=0){state.victory=true;state.bossExplosion=.8;if(window.ONREDAudio)window.ONREDAudio.play("victory");finishVictory();}
+    else if(state.lives<=0){state.hp=0;state.over=true;triggerGameOver();}
+    return hit;
+  }
+  function updateMerges(dt){
+    state.mergeTimer-=dt;
+    if(state.mergeTimer<=0){spawnMerge();state.mergeTimer=T.mergeInterval;}
+    for(const orb of state.merges){
+      orb.life-=dt;orb.pulse+=dt*3.2;
+      if(Math.hypot(state.x-orb.x,state.y-orb.y)<orb.r+T.playerRadius){
+        if(state.hp<T.maxHP){
+          const healed=Math.min(T.mergeHeal,T.maxHP-state.hp);state.hp+=healed;state.score+=T.mergeScore;state.fullHpMerges=0;
+          state.mergeMessage="MERGE · +"+healed+" HP · +1000";
+        }else if(state.lives<T.maxLives){
+          state.fullHpMerges++;
+          if(state.fullHpMerges>=3){state.lives++;state.fullHpMerges=0;state.mergeMessage="3 MERGES COM HP CHEIO · +1 VIDA";burst(state.x,state.y,"#FF5264");}
+          else state.mergeMessage="MERGE COM HP CHEIO · "+state.fullHpMerges+"/3";
+        }else{state.fullHpMerges=0;state.mergeMessage="VIDAS NO MÁXIMO";}
+        state.mergeMessageTimer=1.2;orb.life=0;
+      }
+    }
+    state.merges=state.merges.filter(orb=>orb.life>0);
+  }
+  function updatePingPong(dt){
+    if(!state.boss)return;
+    state.pingPongTimer-=dt;
+    if(!state.pingPong&&state.pingPongTimer<=0){
+      if(!spawnPingPong())state.pingPongTimer=2;
+      else state.pingPongTimer=rand(T.pingPongMinInterval,T.pingPongMaxInterval);
+    }
+    const ball=state.pingPong;if(!ball)return;
+    ball.life-=dt;
+    if(!ball.launched){
+      if(Math.hypot(state.x-ball.x,state.y-ball.y)<T.playerRadius+ball.r){
+        const target=state.minions.reduce((best,m)=>!best||Math.hypot(m.x-state.x,m.y-state.y)<Math.hypot(best.x-state.x,best.y-state.y)?m:best,null);
+        if(target){const dx=target.x-state.x,dy=target.y-state.y,d=Math.hypot(dx,dy)||1;ball.vx=dx/d*T.pingPongSpeed;ball.vy=dy/d*T.pingPongSpeed;ball.launched=true;ball.life=4;burst(ball.x,ball.y,"#FFFFFF");}
+      }
+    }else{
+      ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+      const hit=state.minions.findIndex(m=>Math.hypot(m.x-ball.x,m.y-ball.y)<m.r+ball.r);
+      if(hit>=0){const target=state.minions.splice(hit,1)[0];burst(target.x,target.y,"#58BFFF");ball.life=0;}
+    }
+    if(ball.life<=0||ball.x<-20||ball.x>state.w+20||ball.y<-20||ball.y>state.h+20)state.pingPong=null;
+  }
   function startBoss(){
     state.emitter=null;state.zones=[];
     state.boss={x:state.w/2,y:state.h/2,r:Math.min(66,Math.min(state.w,state.h)*.16),
       hp:T.bossHP,max:T.bossHP,angle:0,orbit:0};
-    state.spawnTimer=.6;
+    state.minions=[];state.minionsSpawned=0;state.minionRespawnTimer=0;state.spawnTimer=.6;
+    state.pingPong=null;state.pingPongTimer=rand(T.pingPongMinInterval,T.pingPongMaxInterval);
     if(window.ONREDAudio)window.ONREDAudio.playMusic("boss");
   }
   function saveBest(){
@@ -220,6 +293,11 @@
     state.teleport=Math.max(0,state.teleport-dt);
     state.invuln=Math.max(0,state.invuln-dt);
     state.damageLock=Math.max(0,state.damageLock-dt);
+    state.electricCooldown=Math.max(0,state.electricCooldown-dt);
+    state.mergeMessageTimer=Math.max(0,state.mergeMessageTimer-dt);
+    for(const fx of state.lightningEffects)fx.life-=dt;
+    state.lightningEffects=state.lightningEffects.filter(fx=>fx.life>0);
+    updateMerges(dt);
     if(!state.boss&&state.score>=T.bossAt)startBoss();
     let mx=(keys.has("ArrowRight")||keys.has("KeyD")?1:0)-(keys.has("ArrowLeft")||keys.has("KeyA")?1:0);
     let my=(keys.has("ArrowDown")||keys.has("KeyS")?1:0)-(keys.has("ArrowUp")||keys.has("KeyW")?1:0);
@@ -263,7 +341,13 @@
         state.y=b.y+bossDy/bossDistance*(bossContact+1);
         damage(25);
       }
-      state.spawnTimer-=dt;if(state.spawnTimer<=0){spawnMinion();state.spawnTimer=1.8;}
+      if(state.minionsSpawned<T.minionLimit){
+        state.spawnTimer-=dt;
+        if(state.spawnTimer<=0){spawnMinion();state.minionsSpawned++;state.spawnTimer=1.8;}
+      }else if(state.minions.length===0){
+        if(state.minionRespawnTimer<=0)state.minionRespawnTimer=T.minionWaveDelay;
+        else{state.minionRespawnTimer-=dt;if(state.minionRespawnTimer<=0){state.minionsSpawned=0;state.spawnTimer=.6;}}
+      }
       for(const m of state.minions){
         m.hitLock=Math.max(0,m.hitLock-dt);m.dash-=dt;
         const dx=state.x-m.x,dy=state.y-m.y,d=Math.hypot(dx,dy)||1;
@@ -272,13 +356,11 @@
         m.vx=dx/d*speed;m.vy=dy/d*speed;m.x+=m.vx*dt;m.y+=m.vy*dt;
         m.x=clamp(m.x,12,state.w-12);m.y=clamp(m.y,12,state.h-12);
         if(Math.hypot(state.x-m.x,state.y-m.y)<T.playerRadius+m.r)damage(T.contactDamage);
-        // Minions continuam ativos: uma colisão válida por vez causa dano ao Boss.
-        if(m.hitLock<=0&&Math.hypot(m.x-b.x,m.y-b.y)<b.r+m.r){
-          if(state.damageLock<=0){b.hp=Math.max(0,b.hp-T.minionDamage);state.damageLock=.32;burst(m.x,m.y,"#58BFFF");}
-          m.hitLock=.45;
-        }
+        // Minions perseguem o jogador, mas nunca causam dano ao Boss.
+        if(m.hitLock<=0&&Math.hypot(m.x-b.x,m.y-b.y)<b.r+m.r)m.hitLock=.45;
       }
       if(b.hp<=0){state.victory=true;state.bossExplosion=.8;if(window.ONREDAudio)window.ONREDAudio.play("victory");finishVictory();}
+      updatePingPong(dt);
     }
     for(const p of state.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;}
     state.particles=state.particles.filter(p=>p.t>0);
@@ -299,13 +381,16 @@
       ctx.restore();ctx.setLineDash([]);
     }
     for(const z of state.zones){ctx.beginPath();ctx.arc(z.x,z.y,z.r+Math.sin(z.pulse)*4,0,Math.PI*2);ctx.fillStyle="rgba(22,139,255,.16)";ctx.fill();ctx.strokeStyle="#58BFFF";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#8CCBFF";ctx.font="bold 9px Arial";ctx.textAlign="center";ctx.fillText("SUCÇÃO",z.x,z.y+3);}
+    for(const orb of state.merges){ctx.save();ctx.shadowColor="#FF5264";ctx.shadowBlur=14;ctx.beginPath();ctx.arc(orb.x,orb.y,orb.r+Math.sin(orb.pulse)*2,0,Math.PI*2);ctx.fillStyle="#FF3040";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.restore();}
     if(state.boss){
       const b=state.boss;polygon(b.x,b.y,b.r,6,Math.PI/6,"#168BFF","#8CCBFF");
       for(let i=0;i<4;i++){const a=b.orbit+i*Math.PI/2;const x=b.x+Math.cos(a)*(b.r+20),y=b.y+Math.sin(a)*(b.r+20);ctx.save();ctx.translate(x,y);ctx.rotate(-a);ctx.fillStyle="#58BFFF";ctx.fillRect(-8,-8,16,16);ctx.restore();}
       ctx.fillStyle="#263648";ctx.fillRect(state.w*.2,18,state.w*.6,8);ctx.fillStyle="#168BFF";ctx.fillRect(state.w*.2,18,state.w*.6*(b.hp/b.max),8);
       ctx.fillStyle="#FFF";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText("BOSS HEXAGONAL · "+Math.ceil(b.hp),state.w/2,13);
       for(const m of state.minions){polygon(m.x,m.y,m.r,4,Math.PI/4,"#58BFFF","#FFFFFF");}
+      if(state.pingPong){ctx.save();ctx.shadowColor="#FFFFFF";ctx.shadowBlur=16;ctx.beginPath();ctx.arc(state.pingPong.x,state.pingPong.y,state.pingPong.r,0,Math.PI*2);ctx.fillStyle="#FFFFFF";ctx.fill();ctx.strokeStyle="#58BFFF";ctx.lineWidth=2;ctx.stroke();ctx.restore();}
     }
+    for(const fx of state.lightningEffects){ctx.save();ctx.globalAlpha=clamp(fx.life/fx.maxLife,0,1);ctx.strokeStyle=fx.hit?"#A8F3FF":"#58BFFF";ctx.lineWidth=fx.hit?5:3;ctx.shadowColor="#58BFFF";ctx.shadowBlur=18;ctx.beginPath();fx.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.restore();}
     if(state.victory&&state.bossExplosion>0){
       const progress=1-state.bossExplosion/.8, radius=18+progress*150;
       ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=state.bossExplosion/.8;
@@ -331,6 +416,9 @@
     ctx.beginPath();ctx.arc(tx,ty,27,0,Math.PI*2);ctx.fillStyle=state.teleport<=0?"rgba(22,139,255,.88)":"rgba(70,80,95,.8)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle="#FFFFFF";ctx.font="bold 17px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("↯",tx,ty);
     ctx.textBaseline="alphabetic";ctx.textAlign="right";ctx.font="bold 10px Arial";ctx.fillStyle="#FFFFFF";ctx.fillText(state.teleport<=0?"TELETRANSPORTE":"RECARGA "+state.teleport.toFixed(1)+"s",state.w-14,state.h-29);
+    if(state.boss){const ax=state.w-118,ay=state.h-74,ready=state.electricCooldown<=0&&state.lives>0;ctx.beginPath();ctx.arc(ax,ay,27,0,Math.PI*2);ctx.fillStyle=ready?"rgba(255,48,64,.9)":"rgba(75,65,75,.85)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#FFFFFF";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ϟ",ax,ay);ctx.textBaseline="alphabetic";ctx.font="bold 9px Arial";ctx.fillText("RAIO · 1 VIDA",ax,ay+43);}
+    if(state.mergeMessageTimer>0){ctx.fillStyle="#FF7180";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText(state.mergeMessage||"",state.w/2,state.h-112);}
+    if(state.fullHpMerges>0){ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.fillText("MERGES "+state.fullHpMerges+"/3",14,122);}
     if(state.victory){
       ctx.fillStyle="rgba(0,0,0,.78)";ctx.fillRect(0,0,state.w,state.h);ctx.textAlign="center";
       ctx.fillStyle="#FFF";ctx.font="900 30px Arial";ctx.fillText("FASE 3 CONCLUÍDA",state.w/2,state.h/2-12);
@@ -344,7 +432,7 @@
     const mode=window.ONREDGameMode?.mode==="training"?"training":"original";
     let best=0;
     try{best=Number(localStorage.getItem(mode==="training"?"onRedTrainingPhase3Best":"onRedOriginalPhase3Best")||0)||0;}catch(_){}
-    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,recovery:0,freeze:0,freezeNext:0,minions:[],boss:null,spawnTimer:0,damageLock:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
+    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,recovery:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
     hideAllScreens();
     if(ui.mainMenu)ui.mainMenu.classList.add("hidden");
     if(ui.pauseButton)ui.pauseButton.style.display="flex";
@@ -359,6 +447,7 @@
     if(!state.active)return;
     if(["Space","Escape","Enter","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();
     if(e.code==="Space"&&!state.paused&&!state.over&&!state.victory){teleport();e.stopImmediatePropagation();return;}
+    if((e.code==="ShiftLeft"||e.code==="ShiftRight")&&!state.paused&&!state.over&&!state.victory){electricStrike();e.preventDefault();e.stopImmediatePropagation();return;}
     if(e.code==="Escape"||e.code==="KeyP"){
       e.stopImmediatePropagation();
       if(state.over||state.victory){if(e.code==="Escape")exit();}
@@ -374,6 +463,7 @@
   window.addEventListener("keyup",e=>keys.delete(e.code),true);
   canvas.addEventListener("pointerdown",e=>{if(!state.active||state.paused||state.over||state.victory)return;
     if(Math.hypot(e.clientX-(state.w-48),e.clientY-(state.h-74))<=34){e.preventDefault();teleport();return;}
+    if(state.boss&&Math.hypot(e.clientX-(state.w-118),e.clientY-(state.h-74))<=34){e.preventDefault();electricStrike();return;}
     if(e.pointerType==="touch"||e.pointerType==="pen"){state.joyPointer=e.pointerId;state.joystick={x:0,y:0,originX:e.clientX,originY:e.clientY};canvas.setPointerCapture?.(e.pointerId);}},true);
   canvas.addEventListener("pointermove",e=>{if(state.joyPointer!==e.pointerId||!state.joystick)return;const dx=e.clientX-state.joystick.originX,dy=e.clientY-state.joystick.originY,l=Math.max(1,Math.hypot(dx,dy));state.joystick.x=clamp(dx/Math.max(35,l),-1,1);state.joystick.y=clamp(dy/Math.max(35,l),-1,1);},true);
   function release(e){if(state.joyPointer===e.pointerId){state.joyPointer=null;state.joystick=null;}}
@@ -407,5 +497,5 @@
   },true);
   window.addEventListener("resize",()=>{if(state.active)resize();});
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&state.active&&!state.paused&&!state.over&&!state.victory)pauseGame();});
-  window.ONREDPhase3Game={start:launch,exit,getState:()=>({...state,minions:state.minions.length,zones:state.zones.length})};
+  window.ONREDPhase3Game={start:launch,exit,electricStrike,getState:()=>({...state,minions:state.minions.length,zones:state.zones.length,merges:state.merges.length,pingPong:!!state.pingPong})};
 })();
