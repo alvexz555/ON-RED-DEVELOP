@@ -13,7 +13,7 @@
     playerSpeed: 250, playerRadius: 11, maxHP: 50, maxLives: 8, bossAt: 9000,
     teleportCooldown: 5, teleportMinDistance: 150,
     emitterInterval: 7, emitterWarning: 1.1, emitterActive: 3.2,
-    zoneRadius: 54, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
+    zoneRadius: 54, suctionDamagePerSecond: 5, suctionDamageInterval: 1, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
     minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 60,
     minionSeparation: 30, minionSeparationForce: 1.65,
     minionInterceptSpeed: 175, minionWindup: .7, minionChargeSpeed: 470,
@@ -44,7 +44,7 @@
   const state = {
     active:false, paused:false, over:false, victory:false, gameOverShown:false, last:0, time:0,
     w:0,h:0,x:0,y:0,hp:T.maxHP,lives:T.maxLives,score:0,best:0,teleport:0,invuln:0,
-    emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,recovery:0,
+    emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,recovery:0,suctionDamageTimer:0,
     merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,
     freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,
     pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),
@@ -337,8 +337,19 @@
       let inside=false;
       for(const z of state.zones){z.pulse+=dt*3;z.life-=dt;if(Math.hypot(state.x-z.x,state.y-z.y)<z.r+T.playerRadius)inside=true;}
       state.zones=state.zones.filter(z=>z.life>0);
-      if(inside){state.suction=Math.max(state.suction,.45);state.recovery=0;}
-      else if(state.suction>0){state.recovery+=dt;if(state.recovery>T.zoneRecovery)state.suction=0;}
+      if(inside){
+        state.suction=Math.max(state.suction,.45);
+        state.recovery=0;
+        if(state.suctionDamageTimer<=0)state.suctionDamageTimer=T.suctionDamageInterval;
+        state.suctionDamageTimer-=dt;
+        if(state.suctionDamageTimer<=0){
+          damage(T.suctionDamagePerSecond);
+          state.suctionDamageTimer=T.suctionDamageInterval;
+        }
+      }else{
+        state.suctionDamageTimer=0;
+        if(state.suction>0){state.recovery+=dt;if(state.recovery>T.zoneRecovery)state.suction=0;}
+      }
     } else {
       const b=state.boss;b.orbit+=dt*1.3;
       const bossDx=state.x-b.x,bossDy=state.y-b.y,bossDistance=Math.hypot(bossDx,bossDy)||1;
@@ -496,7 +507,7 @@
     const mode=window.ONREDGameMode?.mode==="training"?"training":"original";
     let best=0;
     try{best=Number(localStorage.getItem(mode==="training"?"onRedTrainingPhase3Best":"onRedOriginalPhase3Best")||0)||0;}catch(_){}
-    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,recovery:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
+    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,recovery:0,suctionDamageTimer:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
     hideAllScreens();
     if(ui.mainMenu)ui.mainMenu.classList.add("hidden");
     if(ui.pauseButton)ui.pauseButton.style.display="flex";
