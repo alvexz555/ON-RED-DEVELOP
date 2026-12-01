@@ -12,8 +12,10 @@
     const RECORD_KEYS = {
         originalPhase1: "onRedOriginalPhase1Best",
         originalPhase2: "onRedOriginalPhase2Best",
+        originalPhase3: "onRedOriginalPhase3Best",
         trainingPhase1: "onRedTrainingPhase1Best",
-        trainingPhase2: "onRedTrainingPhase2Best"
+        trainingPhase2: "onRedTrainingPhase2Best",
+        trainingPhase3: "onRedTrainingPhase3Best"
     };
     const volumeSlider = $("volumeSlider");
     const volumeValue = $("volumeValue");
@@ -49,15 +51,19 @@
         const scores = {
             originalPhase1: formatScore(readScore(RECORD_KEYS.originalPhase1)),
             originalPhase2: formatScore(readScore(RECORD_KEYS.originalPhase2)),
+            originalPhase3: formatScore(readScore(RECORD_KEYS.originalPhase3)),
             trainingPhase1: formatScore(readScore(RECORD_KEYS.trainingPhase1)),
-            trainingPhase2: formatScore(readScore(RECORD_KEYS.trainingPhase2))
+            trainingPhase2: formatScore(readScore(RECORD_KEYS.trainingPhase2)),
+            trainingPhase3: formatScore(readScore(RECORD_KEYS.trainingPhase3))
         };
         if (bestScore) bestScore.textContent = scores.originalPhase1;
         const elements = {
             originalPhase1: $("recordOriginalPhase1"),
             originalPhase2: $("recordOriginalPhase2"),
             trainingPhase1: $("recordTrainingPhase1"),
-            trainingPhase2: $("recordTrainingPhase2")
+            trainingPhase2: $("recordTrainingPhase2"),
+            originalPhase3: $("recordOriginalPhase3"),
+            trainingPhase3: $("recordTrainingPhase3")
         };
         Object.keys(elements).forEach(key => {
             if (elements[key]) elements[key].textContent = scores[key];
@@ -125,17 +131,17 @@
         if (notice) notice.textContent = "NÃO FOI POSSÍVEL INICIAR A FASE. " + message;
     }
     window.addEventListener("error", event => {
-        if (!String(event.filename || "").includes("phase2Game.js")) return;
-        console.error("[ON RED] Erro no runtime da Fase 2:", event.error || event.message);
-        try { window.ONREDPhase2Game?.exit(); } catch (exitError) {
+        if (!String(event.filename || "").includes("phase2Game.js") && !String(event.filename || "").includes("phase3Game.js")) return;
+        console.error("[ON RED] Erro em runtime isolado:", event.error || event.message);
+        try { window.ONREDPhase2Game?.exit(); window.ONREDPhase3Game?.exit(); } catch (exitError) {
             console.error("[ON RED] Falha ao encerrar o runtime:", exitError);
         }
         showRuntimeError(event.message || "Erro ao carregar ou executar a Fase 2.");
     });
     function startMode(mode, phase) {
-        const runtime = phase === 2 ? window.ONREDPhase2Game : null;
-        if (phase === 2 && (!runtime || typeof runtime.start !== "function")) {
-            showRuntimeError("O código da Fase 2 não foi carregado. Atualize a página e tente novamente.");
+        const runtime = phase === 2 ? window.ONREDPhase2Game : phase === 3 ? window.ONREDPhase3Game : null;
+        if ((phase === 2 || phase === 3) && (!runtime || typeof runtime.start !== "function")) {
+            showRuntimeError("O código da Fase " + phase + " não foi carregado. Atualize a página e tente novamente.");
             console.error("[ON RED] Runtime da Fase 2 não encontrado.");
             return;
         }
@@ -147,7 +153,7 @@
         window.ONREDGameMode = { mode, phase };
         hideMenu();
         try {
-            if (phase === 2) runtime.start();
+            if (phase === 2 || phase === 3) runtime.start();
             else window.startONREDGame();
         } catch (error) {
             console.error("[ON RED] Falha ao iniciar a fase:", error);
@@ -159,9 +165,10 @@
         const selected = window.ONREDGameMode || { mode: "original", phase: 1 };
         const nextPhase = selected.mode === "training"
             ? phase
-            : (phase === 1 ? 2 : 1);
+            : (phase === 1 ? 2 : phase === 2 ? 3 : 1);
         if (phase === 1 && window.ONREDMainGame) window.ONREDMainGame.exit();
         if (phase === 2 && window.ONREDPhase2Game) window.ONREDPhase2Game.exit();
+        if (phase === 3 && window.ONREDPhase3Game) window.ONREDPhase3Game.exit();
         startMode(selected.mode, nextPhase);
         return true;
     }
@@ -175,6 +182,8 @@
         $("phaseOneTrainingButton")?.addEventListener("click", () => startMode("training", 1));
         $("phaseTwoOriginalButton")?.addEventListener("click", () => startMode("original", 2));
         $("phaseTwoTrainingButton")?.addEventListener("click", () => startMode("training", 2));
+        $("phaseThreeOriginalButton")?.addEventListener("click", () => startMode("original", 3));
+        $("phaseThreeTrainingButton")?.addEventListener("click", () => startMode("training", 3));
         $("phasesButton")?.addEventListener("click", () => openPanel("phasesPanel"));
         $("recordsButton")?.addEventListener("click", () => openPanel("recordsPanel"));
         $("instructionsButton")?.addEventListener("click", () => openPanel("instructionsPanel"));
