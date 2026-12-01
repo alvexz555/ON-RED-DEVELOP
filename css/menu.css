@@ -437,3 +437,41 @@ kbd, .control-icon { min-width: 27px; min-height: 27px; padding: 5px 7px; displa
 .joystick-setting-row { align-items: center; }
 .setting-select { min-width: 112px; min-height: 40px; padding: 0 10px; border: 1px solid #34465C; border-radius: 6px; background: #172333; color: #FFFFFF; font-size: 10px; font-weight: 800; letter-spacing: 1px; }
 .setting-select:focus-visible { outline: 2px solid #58BFFF; outline-offset: 3px; }
+
+
+/* CORREÇÃO DE SCROLL MOBILE · PAINÉIS LONGOS DO MENU
+   O body do jogo usa touch-action:none para proteger o canvas.
+   O menu precisa reabilitar o gesto vertical nos seus próprios scrollers. */
+.main-menu {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    align-items: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+}
+
+.menu-content {
+    flex: 0 0 auto;
+    margin: auto;
+}
+
+.menu-panel {
+    flex: 0 1 auto;
+    max-height: calc(100dvh - max(18px, env(safe-area-inset-top)) - max(18px, env(safe-area-inset-bottom)));
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+}
+
+@supports not (height: 100dvh) {
+    .menu-panel {
+        max-height: calc(100vh - 36px);
+    }
+}
