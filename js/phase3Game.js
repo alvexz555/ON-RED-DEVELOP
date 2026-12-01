@@ -140,6 +140,13 @@
       else if(state.suction>0){state.recovery+=dt;if(state.recovery>T.zoneRecovery)state.suction=0;}
     } else {
       const b=state.boss;b.orbit+=dt*1.3;
+      const bossDx=state.x-b.x,bossDy=state.y-b.y,bossDistance=Math.hypot(bossDx,bossDy)||1;
+      const bossContact=b.r+T.playerRadius;
+      if(bossDistance<bossContact){
+        state.x=b.x+bossDx/bossDistance*(bossContact+1);
+        state.y=b.y+bossDy/bossDistance*(bossContact+1);
+        damage(24);
+      }
       state.spawnTimer-=dt;if(state.spawnTimer<=0){spawnMinion();state.spawnTimer=1.8;}
       for(const m of state.minions){
         m.hitLock=Math.max(0,m.hitLock-dt);m.dash-=dt;
