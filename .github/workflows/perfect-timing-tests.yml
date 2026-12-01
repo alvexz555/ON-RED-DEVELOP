@@ -31,6 +31,8 @@ jobs:
           node --check js/mergeSystem.js
           node --check js/audio.js
           node --check js/menu.js
+          node --check js/phase2Game.js
+          node --check js/phase3Game.js
           node --check js/i18n.js
       - name: Run automated tests
         run: node --test tests/*.test.js
