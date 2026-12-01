@@ -136,13 +136,13 @@
         try { window.ONREDPhase2Game?.exit(); window.ONREDPhase3Game?.exit(); } catch (exitError) {
             console.error("[ON RED] Falha ao encerrar o runtime:", exitError);
         }
-        showRuntimeError(event.message || "Erro ao carregar ou executar a Fase 2.");
+        showRuntimeError(event.message || "Erro ao carregar ou executar o runtime da fase.");
     });
     function startMode(mode, phase) {
         const runtime = phase === 2 ? window.ONREDPhase2Game : phase === 3 ? window.ONREDPhase3Game : null;
         if ((phase === 2 || phase === 3) && (!runtime || typeof runtime.start !== "function")) {
             showRuntimeError("O código da Fase " + phase + " não foi carregado. Atualize a página e tente novamente.");
-            console.error("[ON RED] Runtime da Fase 2 não encontrado.");
+            console.error("[ON RED] Runtime da Fase " + phase + " não encontrado.");
             return;
         }
         if (phase === 1 && typeof window.startONREDGame !== "function") {
