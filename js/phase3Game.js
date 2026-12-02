@@ -604,9 +604,17 @@
     for(let x=0;x<state.w;x+=36){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,state.h);ctx.stroke();}
     for(let y=0;y<state.h;y+=36){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(state.w,y);ctx.stroke();}
     if(state.emitter){
-      const e=state.emitter;polygon(e.x,e.y,28,6,e.angle,"#168BFF","#8CCBFF");
+      const e=state.emitter;
+      // Visual-only pass: keep the existing emitter geometry and timing.
+      polygon(e.x,e.y,28,6,e.angle,"#168BFF","#000000");
       ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.angle);
-      for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.strokeStyle=e.phase==="warning"?"rgba(88,191,255,.55)":"rgba(88,191,255,.9)";ctx.lineWidth=e.phase==="warning"?2:5;ctx.setLineDash(e.phase==="warning"?[8,8]:[]);ctx.beginPath();ctx.moveTo(28,0);ctx.lineTo(Math.max(state.w,state.h),0);ctx.stroke();}
+      for(let i=0;i<6;i++){
+        ctx.rotate(Math.PI/3);
+        ctx.strokeStyle=e.phase==="warning"?"rgba(22,139,255,.48)":"#168BFF";
+        ctx.lineWidth=e.phase==="warning"?2:4;
+        ctx.setLineDash(e.phase==="warning"?[8,8]:[]);
+        ctx.beginPath();ctx.moveTo(28,0);ctx.lineTo(Math.max(state.w,state.h),0);ctx.stroke();
+      }
       ctx.restore();ctx.setLineDash([]);
     }
     for(const z of state.zones)drawSuctionZone(z);
