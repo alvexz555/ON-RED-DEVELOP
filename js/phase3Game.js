@@ -433,16 +433,23 @@
         if(!caughtZone&&Math.hypot(state.x-z.x,state.y-z.y)<z.r+getPlayerRadius())caughtZone=z;
       }
       state.zones=state.zones.filter(z=>z.life>0);
+      // A captura só existe enquanto a zona que prendeu o jogador continuar ativa.
+      // Quando a zona expira, libera movimento e interrompe imediatamente o dano.
+      if(state.suctionTarget&&!state.zones.includes(state.suctionTarget)){
+        state.suctionTarget=null;
+        state.suction=0;
+        state.recovery=0;
+        state.suctionDamageTimer=0;
+      }
       if(caughtZone&&!state.suctionTarget){
         state.suction=1;
-        state.suctionTarget={x:caughtZone.x,y:caughtZone.y};
+        state.suctionTarget=caughtZone;
         state.recovery=0;
         state.freeze=0;
         burst(state.x,state.y,"#58BFFF");
       }
       if(state.suctionTarget){
-        // Mantém o núcleo como destino mesmo que o jogador tente andar ou a zona
-        // termine sua animação. Só o teleporte limpa esta captura.
+        // Enquanto a zona existir, apenas o teleporte consegue libertar o jogador.
         state.suction=1;
         if(state.suctionDamageTimer<=0)state.suctionDamageTimer=T.suctionDamageInterval;
         state.suctionDamageTimer-=dt;
