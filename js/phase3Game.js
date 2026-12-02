@@ -13,6 +13,7 @@
     playerSpeed: 250, playerRadius: 11, maxHP: 50, maxLives: 8, bossAt: 9000,
     teleportCooldown: 5, teleportMinDistance: 150,
     emitterInterval: 7, emitterWarning: 1.1, emitterActive: 3.2,
+    emitterMinSpeed: .42, emitterMaxSpeed: 1.35, emitterSpeedChangeMin: .7, emitterSpeedChangeMax: 1.6,
     zoneRadius: 54, suctionDamagePerSecond: 5, suctionDamageInterval: 1, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
     minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 60,
     minionSeparation: 30, minionSeparationForce: 1.65,
@@ -176,7 +177,7 @@
   function spawnZone(){
     if(state.zones.length>=3)return false;
     for(let attempt=0;attempt<35;attempt++){
-      const p={x:rand(70,state.w-70),y:rand(90,state.h-70),r:T.zoneRadius,pulse:rand(0,6),life:rand(T.zoneMinLife,T.zoneMaxLife)};
+      const p={x:rand(70,state.w-70),y:rand(90,state.h-70),r:T.zoneRadius,pulse:rand(0,6),rotation:rand(0,Math.PI*2),spin:Math.random()<.5?-1:1,life:rand(T.zoneMinLife,T.zoneMaxLife),maxLife:0};p.maxLife=p.life;
       const farFromPlayer=Math.hypot(p.x-state.x,p.y-state.y)>145;
       const farFromOtherZones=state.zones.every(z=>Math.hypot(p.x-z.x,p.y-z.y)>T.zoneRadius*2.15);
       const clearOfLaser=!state.emitter||state.emitter.phase!=="active"||!laserHit(p.x,p.y,state.emitter.angle,T.zoneRadius*.55);
@@ -390,11 +391,14 @@
     state.y=clamp(state.y, getPlayerRadius()+22,state.h-getPlayerRadius());
     if(state.emitter){
       const e=state.emitter;e.timer-=dt;
-      if(e.phase==="warning"){e.angle+=dt*.28*e.spin;if(e.timer<=0){e.phase="active";e.timer=T.emitterActive;}}
-      else {e.angle+=dt*.9*e.spin;if(laserHit(state.x,state.y,e.angle,13))damage(25);if(e.timer<=0)state.emitter=null;}
+      e.speedTimer-=dt;
+      if(e.speedTimer<=0){e.targetSpeed=rand(T.emitterMinSpeed,T.emitterMaxSpeed);e.speedTimer=rand(T.emitterSpeedChangeMin,T.emitterSpeedChangeMax);}
+      e.speed+=(e.targetSpeed-e.speed)*Math.min(1,dt*1.8);
+      if(e.phase==="warning"){e.angle+=dt*e.speed*.55*e.spin;if(e.timer<=0){e.phase="active";e.timer=T.emitterActive;}}
+      else {e.angle+=dt*e.speed*e.spin;if(laserHit(state.x,state.y,e.angle,13))damage(25);if(e.timer<=0)state.emitter=null;}
     } else if(!state.boss){
       state.emitterTimer-=dt;
-      if(state.emitterTimer<=0){state.emitter={x:state.w/2,y:state.h/2,angle:rand(0,6),spin:Math.random()<.5?-1:1,phase:"warning",timer:T.emitterWarning};state.emitterTimer=T.emitterInterval;}
+      if(state.emitterTimer<=0){state.emitter={x:state.w/2,y:state.h/2,angle:rand(0,6),spin:Math.random()<.5?-1:1,speed:rand(.48,.78),targetSpeed:rand(.48,.78),speedTimer:rand(.7,1.4),phase:"warning",timer:T.emitterWarning};state.emitterTimer=T.emitterInterval;}
     }
     if(!state.boss){
       state.zoneTimer-=dt;
@@ -403,7 +407,7 @@
         state.zoneTimer=rand(T.zoneMinInterval,T.zoneMaxInterval);
       }
       let inside=false;
-      for(const z of state.zones){z.pulse+=dt*3;z.life-=dt;if(Math.hypot(state.x-z.x,state.y-z.y)<z.r+getPlayerRadius())inside=true;}
+      for(const z of state.zones){z.pulse+=dt*3;z.rotation+=dt*1.8*z.spin;z.life-=dt;if(Math.hypot(state.x-z.x,state.y-z.y)<z.r+getPlayerRadius())inside=true;}
       state.zones=state.zones.filter(z=>z.life>0);
       if(inside){
         state.suction=Math.max(state.suction,.45);
@@ -505,6 +509,34 @@
   function polygon(x,y,r,sides,rotation,fill,stroke){
     ctx.beginPath();for(let i=0;i<sides;i++){const a=rotation+i*Math.PI*2/sides;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();}
   }
+  function drawSuctionZone(z){
+    const pulse=Math.sin(z.pulse)*3.5,fade=clamp(Math.min(z.life/0.65,(z.maxLife-z.life)/0.45+1),0,1);
+    ctx.save();ctx.translate(z.x,z.y);ctx.rotate(z.rotation);ctx.globalAlpha=fade;
+    const glow=ctx.createRadialGradient(0,0,4,0,0,z.r+8);
+    glow.addColorStop(0,"rgba(5,18,38,.92)");glow.addColorStop(.48,"rgba(10,93,160,.34)");glow.addColorStop(1,"rgba(22,139,255,0)");
+    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,z.r+8+pulse,0,Math.PI*2);ctx.fill();
+    for(let ring=0;ring<3;ring++){
+      const radius=z.r*(.48+ring*.22)+pulse;
+      ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);
+      ctx.strokeStyle=ring===0?"rgba(180,235,255,.82)":"rgba(70,177,255,"+(0.52-ring*.1)+")";
+      ctx.lineWidth=ring===0?1.8:1.2;ctx.setLineDash(ring===2?[4,5]:[]);ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    for(let arm=0;arm<3;arm++){
+      ctx.beginPath();
+      for(let i=0;i<=54;i++){
+        const t=i/54,angle=arm*Math.PI*2/3+t*Math.PI*3.1;
+        const radius=z.r*(.92-t*.82);
+        const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.strokeStyle="rgba(142,218,255,.82)";ctx.lineWidth=2.1;ctx.shadowColor="#168BFF";ctx.shadowBlur=9;ctx.stroke();
+    }
+    const core=ctx.createRadialGradient(0,0,1,0,0,13);
+    core.addColorStop(0,"rgba(230,250,255,.95)");core.addColorStop(.3,"rgba(88,191,255,.9)");core.addColorStop(1,"rgba(22,139,255,0)");
+    ctx.shadowBlur=0;ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
   function draw(){
     ctx.clearRect(0,0,state.w,state.h);
     ctx.fillStyle="#080B12";ctx.fillRect(0,0,state.w,state.h);
@@ -517,7 +549,7 @@
       for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.strokeStyle=e.phase==="warning"?"rgba(88,191,255,.55)":"rgba(88,191,255,.9)";ctx.lineWidth=e.phase==="warning"?2:5;ctx.setLineDash(e.phase==="warning"?[8,8]:[]);ctx.beginPath();ctx.moveTo(28,0);ctx.lineTo(Math.max(state.w,state.h),0);ctx.stroke();}
       ctx.restore();ctx.setLineDash([]);
     }
-    for(const z of state.zones){ctx.beginPath();ctx.arc(z.x,z.y,z.r+Math.sin(z.pulse)*4,0,Math.PI*2);ctx.fillStyle="rgba(22,139,255,.16)";ctx.fill();ctx.strokeStyle="#58BFFF";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#8CCBFF";ctx.font="bold 9px Arial";ctx.textAlign="center";ctx.fillText("SUCÇÃO",z.x,z.y+3);}
+    for(const z of state.zones)drawSuctionZone(z);
     for(const orb of state.merges){ctx.save();ctx.shadowColor="#FF5264";ctx.shadowBlur=14;ctx.beginPath();ctx.arc(orb.x,orb.y,orb.r+Math.sin(orb.pulse)*2,0,Math.PI*2);ctx.fillStyle="#FF3040";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.restore();}
     if(state.boss){
       const b=state.boss;polygon(b.x,b.y,b.r,6,Math.PI/6,"#168BFF","#8CCBFF");
