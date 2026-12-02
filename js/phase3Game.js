@@ -400,9 +400,11 @@
       e.speedTimer-=dt;
       if(e.surpriseTimer===undefined)e.surpriseTimer=rand(2.5,5.5);
       e.surpriseTimer-=dt;
-      if(e.surpriseTimer<=0&&!e.surpriseActive&&Math.random()<T.emitterSurpriseChance){
-        e.surpriseActive=T.emitterSurpriseDuration;
-        e.surpriseSpeed=e.speed*T.emitterSurpriseMultiplier;
+      if(e.surpriseTimer<=0&&!e.surpriseActive){
+        if(Math.random()<T.emitterSurpriseChance){
+          e.surpriseActive=T.emitterSurpriseDuration;
+          e.surpriseSpeed=e.speed*T.emitterSurpriseMultiplier;
+        }else e.surpriseTimer=rand(1.5,3);
       }
       if(e.surpriseActive>0){
         e.surpriseActive=Math.max(0,e.surpriseActive-dt);
