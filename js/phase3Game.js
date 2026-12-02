@@ -605,17 +605,46 @@
     for(let y=0;y<state.h;y+=36){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(state.w,y);ctx.stroke();}
     if(state.emitter){
       const e=state.emitter;
-      // Visual-only pass: keep the existing emitter geometry and timing.
+      // Visual only: the emitter timing, angles and collision logic stay untouched.
       polygon(e.x,e.y,28,6,e.angle,"#168BFF","#000000");
-      ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.angle);
+      ctx.save();
+      ctx.translate(e.x,e.y);
+      ctx.rotate(e.angle);
       for(let i=0;i<6;i++){
         ctx.rotate(Math.PI/3);
-        ctx.strokeStyle=e.phase==="warning"?"rgba(22,139,255,.48)":"#168BFF";
-        ctx.lineWidth=e.phase==="warning"?2:4;
-        ctx.setLineDash(e.phase==="warning"?[8,8]:[]);
-        ctx.beginPath();ctx.moveTo(28,0);ctx.lineTo(Math.max(state.w,state.h),0);ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(28,0);
+        ctx.lineTo(Math.max(state.w,state.h),0);
+        if(e.phase==="warning"){
+          ctx.setLineDash([9,8]);
+          ctx.strokeStyle="rgba(55,155,255,.72)";
+          ctx.lineWidth=2.5;
+          ctx.shadowColor="#168BFF";
+          ctx.shadowBlur=8;
+          ctx.stroke();
+        }else{
+          ctx.setLineDash([]);
+          ctx.lineCap="round";
+          // Wide atmospheric glow, saturated beam, then a bright energy core.
+          ctx.strokeStyle="rgba(0,105,255,.42)";
+          ctx.lineWidth=15;
+          ctx.shadowColor="#087CFF";
+          ctx.shadowBlur=22;
+          ctx.stroke();
+          ctx.shadowBlur=10;
+          ctx.strokeStyle="#087CFF";
+          ctx.lineWidth=7;
+          ctx.stroke();
+          ctx.shadowBlur=5;
+          ctx.strokeStyle="#DDF5FF";
+          ctx.lineWidth=2;
+          ctx.stroke();
+        }
       }
-      ctx.restore();ctx.setLineDash([]);
+      ctx.restore();
+      ctx.setLineDash([]);
+      ctx.shadowBlur=0;
+      ctx.lineCap="butt";
     }
     for(const z of state.zones)drawSuctionZone(z);
     state.merges.forEach(drawMerge);
