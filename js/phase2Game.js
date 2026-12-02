@@ -1416,6 +1416,14 @@
     ctx.fillRect(barX, barY + 42, barWidth, 5);
     ctx.fillStyle = "#168BFF";
     ctx.fillRect(barX, barY + 42, barWidth * state.energy / TUNING.maxEnergy, 5);
+
+    // Recorde individual da Fase 2, abaixo do indicador de energia.
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.font = "bold 9px Arial";
+    ctx.fillStyle = "#AAB4C3";
+    ctx.fillText("RECORDE " + String(state.best).padStart(6, "0"), barX, barY + 59);
+    ctx.textBaseline = "middle";
   }
 
   // Mesmo quadrado preenchido por carga usado pelo Perfect Timing da Fase 1.
