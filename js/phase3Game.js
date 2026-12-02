@@ -545,6 +545,34 @@
   function polygon(x,y,r,sides,rotation,fill,stroke){
     ctx.beginPath();for(let i=0;i<sides;i++){const a=rotation+i*Math.PI*2/sides;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();}
   }
+  function drawSuctionZone(z){
+    const pulse=Math.sin(z.pulse)*3.5,fade=clamp(Math.min(z.life/0.65,(z.maxLife-z.life)/0.45+1),0,1);
+    ctx.save();ctx.translate(z.x,z.y);ctx.rotate(z.rotation);ctx.globalAlpha=fade;
+    const glow=ctx.createRadialGradient(0,0,4,0,0,z.r+8);
+    glow.addColorStop(0,"rgba(5,18,38,.92)");glow.addColorStop(.48,"rgba(10,93,160,.34)");glow.addColorStop(1,"rgba(22,139,255,0)");
+    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,z.r+8+pulse,0,Math.PI*2);ctx.fill();
+    for(let ring=0;ring<3;ring++){
+      const radius=z.r*(.48+ring*.22)+pulse;
+      ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);
+      ctx.strokeStyle=ring===0?"rgba(180,235,255,.82)":"rgba(70,177,255,"+(0.52-ring*.1)+")";
+      ctx.lineWidth=ring===0?1.8:1.2;ctx.setLineDash(ring===2?[4,5]:[]);ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    for(let arm=0;arm<3;arm++){
+      ctx.beginPath();
+      for(let i=0;i<=54;i++){
+        const t=i/54,angle=arm*Math.PI*2/3+t*Math.PI*3.1;
+        const radius=z.r*(.92-t*.82);
+        const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.strokeStyle="rgba(142,218,255,.82)";ctx.lineWidth=2.1;ctx.shadowColor="#168BFF";ctx.shadowBlur=9;ctx.stroke();
+    }
+    const core=ctx.createRadialGradient(0,0,1,0,0,13);
+    core.addColorStop(0,"rgba(230,250,255,.95)");core.addColorStop(.3,"rgba(88,191,255,.9)");core.addColorStop(1,"rgba(22,139,255,0)");
+    ctx.shadowBlur=0;ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
   function drawMerge(orb) {
     const pulse = 1 + Math.sin(orb.pulse) * 0.12;
     const radius = orb.r * pulse;
