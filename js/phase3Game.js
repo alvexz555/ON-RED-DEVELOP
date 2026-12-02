@@ -596,18 +596,93 @@
     ctx.restore();
   }
 
+  function drawEmitter(e){
+    const warning=e.phase==="warning";
+    const pulse=.82+Math.sin(state.time*34)*.18;
+    const reach=Math.hypot(state.w,state.h);
+    ctx.save();
+    ctx.translate(e.x,e.y);
+    ctx.rotate(e.angle);
+
+    // Seis feixes radiais: aviso tracejado e disparo em camadas, no estilo da Fase 2.
+    for(let i=0;i<6;i++){
+      ctx.save();
+      ctx.rotate(i*Math.PI/3);
+      ctx.lineCap="round";
+      ctx.lineJoin="round";
+      ctx.beginPath();ctx.moveTo(33,0);ctx.lineTo(reach,0);
+      if(warning){
+        const charge=1-clamp(e.timer/T.emitterWarning,0,1);
+        ctx.globalAlpha=.35+charge*.5;
+        ctx.strokeStyle="#FF263F";
+        ctx.lineWidth=2.5+charge*2;
+        ctx.setLineDash([12,9]);
+        ctx.lineDashOffset=-state.time*24;
+        ctx.shadowColor="#FF263F";ctx.shadowBlur=8+charge*10;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha=.2+charge*.3;
+        ctx.fillStyle="#FF3948";
+        ctx.fillRect(29,-7,5,14);
+      }else{
+        ctx.globalCompositeOperation="lighter";
+        ctx.globalAlpha=.42*pulse;
+        ctx.strokeStyle="#FF102F";ctx.lineWidth=30;
+        ctx.shadowColor="#FF1838";ctx.shadowBlur=30;
+        ctx.stroke();
+        ctx.globalAlpha=.9;
+        ctx.strokeStyle="#FF263F";ctx.lineWidth=15;ctx.shadowBlur=19;
+        ctx.stroke();
+        ctx.globalAlpha=.98;
+        ctx.strokeStyle="#FFF2F4";ctx.lineWidth=3.5;
+        ctx.shadowColor="#FFFFFF";ctx.shadowBlur=10;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Núcleo blindado inspirado na silhueta e nos painéis do Boss da Fase 1.
+    ctx.globalCompositeOperation="source-over";
+    ctx.shadowColor="#168BFF";ctx.shadowBlur=28;
+    polygon(0,0,34,6,Math.PI/6,"#168BFF","#8CCBFF");
+    ctx.shadowBlur=0;
+    polygon(0,0,27,6,Math.PI/6,"rgba(8,13,22,.96)","#65B8FF");
+    polygon(0,0,18,6,Math.PI/6,"#10243A","#3C9EFF");
+
+    // Trilhos internos e seis pontos de ancoragem mecânicos.
+    ctx.save();
+    ctx.rotate(-e.angle*.35);
+    ctx.strokeStyle="rgba(140,203,255,.72)";ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(0,0,21,0,Math.PI*2);ctx.stroke();
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3;
+      const x=Math.cos(a)*28,y=Math.sin(a)*28;
+      ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);
+      ctx.fillStyle=warning?"#8CCBFF":"#FFFFFF";ctx.shadowColor="#168BFF";ctx.shadowBlur=8;ctx.fill();
+    }
+    ctx.restore();
+
+    const core=ctx.createRadialGradient(-3,-3,1,0,0,13);
+    core.addColorStop(0,"#FFFFFF");
+    core.addColorStop(.28,warning?"#8CCBFF":"#EAF7FF");
+    core.addColorStop(.62,"#168BFF");
+    core.addColorStop(1,"rgba(22,139,255,0)");
+    ctx.fillStyle=core;ctx.shadowColor="#168BFF";ctx.shadowBlur=warning?12:22;
+    ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
+    if(!warning){
+      ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(0,0,8+Math.sin(state.time*34)*1.5,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function draw(){
     ctx.clearRect(0,0,state.w,state.h);
     ctx.fillStyle="#080B12";ctx.fillRect(0,0,state.w,state.h);
     ctx.strokeStyle="rgba(50,145,220,.07)";ctx.lineWidth=1;
     for(let x=0;x<state.w;x+=36){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,state.h);ctx.stroke();}
     for(let y=0;y<state.h;y+=36){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(state.w,y);ctx.stroke();}
-    if(state.emitter){
-      const e=state.emitter;polygon(e.x,e.y,28,6,e.angle,"#168BFF","#8CCBFF");
-      ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.angle);
-      for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.strokeStyle=e.phase==="warning"?"rgba(88,191,255,.55)":"rgba(88,191,255,.9)";ctx.lineWidth=e.phase==="warning"?2:5;ctx.setLineDash(e.phase==="warning"?[8,8]:[]);ctx.beginPath();ctx.moveTo(28,0);ctx.lineTo(Math.max(state.w,state.h),0);ctx.stroke();}
-      ctx.restore();ctx.setLineDash([]);
-    }
+    if(state.emitter)drawEmitter(state.emitter);
     for(const z of state.zones)drawSuctionZone(z);
     state.merges.forEach(drawMerge);
     if(state.boss){
