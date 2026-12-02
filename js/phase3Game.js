@@ -596,7 +596,6 @@
     ctx.restore();
   }
 
-
   function draw(){
     ctx.clearRect(0,0,state.w,state.h);
     ctx.fillStyle="#080B12";ctx.fillRect(0,0,state.w,state.h);
@@ -635,7 +634,6 @@
     for(const p of state.particles){ctx.globalAlpha=clamp(p.t/.35,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);}ctx.globalAlpha=1;
     ctx.fillStyle="#FFF";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(String(Math.floor(state.score)).padStart(6,"0"),state.w/2,48);
     ctx.textAlign="left";ctx.font="bold 10px Arial";ctx.fillStyle="#FFF";ctx.fillText("RECORDE "+String(state.best).padStart(6,"0"),14,68);
-    // HUD de vida e HP alinhado ao padrão visual da Fase 2.
     const hudX=22,hudY=64,lifeRadius=7,lifeSpacing=23;
     for(let i=0;i<T.maxLives;i++){
       const lifeX=hudX+lifeRadius+i*lifeSpacing;
@@ -648,14 +646,10 @@
     }
     const barX=hudX,barY=hudY+25,barWidth=125,barHeight=9,hpRatio=clamp(state.hp/T.maxHP,0,1);
     ctx.fillStyle="#303743";ctx.fillRect(barX,barY,barWidth,barHeight);
-    if(hpRatio>0){
-      ctx.shadowColor="#FF303F";ctx.shadowBlur=10;ctx.fillStyle="#FF303F";
-      ctx.fillRect(barX,barY,barWidth*hpRatio,barHeight);ctx.shadowBlur=0;
-    }
+    if(hpRatio>0){ctx.shadowColor="#FF303F";ctx.shadowBlur=10;ctx.fillStyle="#FF303F";ctx.fillRect(barX,barY,barWidth*hpRatio,barHeight);ctx.shadowBlur=0;}
     ctx.strokeStyle="rgba(255,255,255,.15)";ctx.lineWidth=1;ctx.strokeRect(barX,barY,barWidth,barHeight);
     ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.textBaseline="middle";
-    ctx.fillText("HP",barX,barY+19);ctx.textAlign="right";
-    ctx.fillText(Math.ceil(state.hp)+"/"+T.maxHP,barX+barWidth,barY+19);
+    ctx.fillText("HP",barX,barY+19);ctx.textAlign="right";ctx.fillText(Math.ceil(state.hp)+"/"+T.maxHP,barX+barWidth,barY+19);
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
     const buttonSize=64,buttonMargin=28,tx=state.w-buttonMargin-buttonSize,ty=state.h-buttonMargin-buttonSize;
     const charge=1-clamp(state.teleport/T.teleportCooldown,0,1),padding=5,inner=buttonSize-padding*2;
