@@ -290,6 +290,17 @@
             y + 37
         );
 
+        // Recorde da Fase 1, logo abaixo da barra de HP.
+        let bestScore = 0;
+        try {
+            bestScore = Number(localStorage.getItem("onRedBestScore") || 0) || 0;
+        } catch (_) {}
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        ctx.font = "bold 9px Arial";
+        ctx.fillStyle = CONFIG.colors.secondary;
+        ctx.fillText("RECORDE " + String(bestScore).padStart(6, "0"), x, y + 37 + CONFIG.barHeight + 14);
+
         // FEEDBACK DE MUDANÇA (ao lado da barra)
 
         drawFeedback(
