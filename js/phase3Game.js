@@ -708,7 +708,6 @@
     ctx.beginPath();ctx.arc(state.x,state.y,getPlayerRadius(),0,Math.PI*2);ctx.fillStyle="#FFFFFF";ctx.shadowColor="#FFFFFF";ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
     for(const p of state.particles){ctx.globalAlpha=clamp(p.t/.35,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);}ctx.globalAlpha=1;
     ctx.fillStyle="#FFF";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(String(Math.floor(state.score)).padStart(6,"0"),state.w/2,48);
-    ctx.textAlign="left";ctx.font="bold 10px Arial";ctx.fillStyle="#FFF";ctx.fillText("RECORDE "+String(state.best).padStart(6,"0"),14,68);
     const hudX=22,hudY=64,lifeRadius=7,lifeSpacing=23;
     for(let i=0;i<T.maxLives;i++){
       const lifeX=hudX+lifeRadius+i*lifeSpacing;
@@ -726,6 +725,7 @@
     ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.textBaseline="middle";
     ctx.fillText("HP",barX,barY+19);ctx.textAlign="right";ctx.fillText(Math.ceil(state.hp)+"/"+T.maxHP,barX+barWidth,barY+19);
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
+    ctx.fillStyle="#AAB4C3";ctx.font="bold 9px Arial";ctx.fillText("RECORDE "+String(state.best).padStart(6,"0"),barX,barY+37);
     const buttonSize=64,buttonMargin=28,tx=state.w-buttonMargin-buttonSize,ty=state.h-buttonMargin-buttonSize;
     const charge=1-clamp(state.teleport/T.teleportCooldown,0,1),padding=5,inner=buttonSize-padding*2;
     ctx.fillStyle="#101820";ctx.fillRect(tx,ty,buttonSize,buttonSize);
@@ -743,7 +743,7 @@
     if(state.boss){const ax=state.w-118,ay=state.h-74,ready=state.electricCooldown<=0&&state.lives>1;ctx.beginPath();ctx.arc(ax,ay,27,0,Math.PI*2);ctx.fillStyle=ready?"rgba(255,48,64,.9)":"rgba(75,65,75,.85)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#FFFFFF";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ϟ",ax,ay);ctx.textBaseline="alphabetic";ctx.font="bold 9px Arial";ctx.fillText(state.lives<=1?"BLOQUEADO":"RAIO · 1 VIDA",ax,ay+43);}
     if(state.mergeMessageTimer>0){ctx.fillStyle="#FF7180";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText(state.mergeMessage||"",state.w/2,state.h-112);}
      if(state.effectMessageTimer>0){ctx.save();ctx.globalAlpha=clamp(state.effectMessageTimer/.35,0,1);ctx.fillStyle="#FFFFFF";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.shadowColor="#58BFFF";ctx.shadowBlur=12;ctx.fillText(state.effectMessage,state.w/2,state.h-136);ctx.restore();}
-    if(state.fullHpMerges>0){ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.fillText("MERGES "+state.fullHpMerges+"/3",14,122);}
+    if(state.fullHpMerges>0){ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.fillText("MERGES "+state.fullHpMerges+"/3",22,145);}
     if(state.victory){
       ctx.fillStyle="rgba(0,0,0,.78)";ctx.fillRect(0,0,state.w,state.h);ctx.textAlign="center";
       ctx.fillStyle="#FFF";ctx.font="900 30px Arial";ctx.fillText("FASE 3 CONCLUÍDA",state.w/2,state.h/2-12);
