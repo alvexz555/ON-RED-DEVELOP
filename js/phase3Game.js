@@ -545,34 +545,30 @@
   function polygon(x,y,r,sides,rotation,fill,stroke){
     ctx.beginPath();for(let i=0;i<sides;i++){const a=rotation+i*Math.PI*2/sides;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();}
   }
-  function drawSuctionZone(z){
-    const pulse=Math.sin(z.pulse)*3.5,fade=clamp(Math.min(z.life/0.65,(z.maxLife-z.life)/0.45+1),0,1);
-    ctx.save();ctx.translate(z.x,z.y);ctx.rotate(z.rotation);ctx.globalAlpha=fade;
-    const glow=ctx.createRadialGradient(0,0,4,0,0,z.r+8);
-    glow.addColorStop(0,"rgba(5,18,38,.92)");glow.addColorStop(.48,"rgba(10,93,160,.34)");glow.addColorStop(1,"rgba(22,139,255,0)");
-    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,z.r+8+pulse,0,Math.PI*2);ctx.fill();
-    for(let ring=0;ring<3;ring++){
-      const radius=z.r*(.48+ring*.22)+pulse;
-      ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);
-      ctx.strokeStyle=ring===0?"rgba(180,235,255,.82)":"rgba(70,177,255,"+(0.52-ring*.1)+")";
-      ctx.lineWidth=ring===0?1.8:1.2;ctx.setLineDash(ring===2?[4,5]:[]);ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    for(let arm=0;arm<3;arm++){
-      ctx.beginPath();
-      for(let i=0;i<=54;i++){
-        const t=i/54,angle=arm*Math.PI*2/3+t*Math.PI*3.1;
-        const radius=z.r*(.92-t*.82);
-        const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;
-        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-      }
-      ctx.strokeStyle="rgba(142,218,255,.82)";ctx.lineWidth=2.1;ctx.shadowColor="#168BFF";ctx.shadowBlur=9;ctx.stroke();
-    }
-    const core=ctx.createRadialGradient(0,0,1,0,0,13);
-    core.addColorStop(0,"rgba(230,250,255,.95)");core.addColorStop(.3,"rgba(88,191,255,.9)");core.addColorStop(1,"rgba(22,139,255,0)");
-    ctx.shadowBlur=0;ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
+  function drawMerge(orb) {
+    const pulse = 1 + Math.sin(orb.pulse) * 0.12;
+    const radius = orb.r * pulse;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(orb.x, orb.y, radius + 3, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,48,63,.45)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(orb.x, orb.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = "#FF303F";
+    ctx.shadowColor = "#FF303F";
+    ctx.shadowBlur = 18;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(orb.x - radius * 0.3, orb.y - radius * 0.3, radius * 0.3, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,.7)";
+    ctx.fill();
     ctx.restore();
   }
+
+
   function draw(){
     ctx.clearRect(0,0,state.w,state.h);
     ctx.fillStyle="#080B12";ctx.fillRect(0,0,state.w,state.h);
@@ -586,7 +582,7 @@
       ctx.restore();ctx.setLineDash([]);
     }
     for(const z of state.zones)drawSuctionZone(z);
-    for(const orb of state.merges){ctx.save();ctx.shadowColor="#FF5264";ctx.shadowBlur=14;ctx.beginPath();ctx.arc(orb.x,orb.y,orb.r+Math.sin(orb.pulse)*2,0,Math.PI*2);ctx.fillStyle="#FF3040";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.restore();}
+    state.merges.forEach(drawMerge);
     if(state.boss){
       const b=state.boss;polygon(b.x,b.y,b.r,6,Math.PI/6,"#168BFF","#8CCBFF");
       for(let i=0;i<4;i++){const a=b.orbit+i*Math.PI/2;const x=b.x+Math.cos(a)*(b.r+20),y=b.y+Math.sin(a)*(b.r+20);ctx.save();ctx.translate(x,y);ctx.rotate(-a);ctx.fillStyle="#58BFFF";ctx.fillRect(-8,-8,16,16);ctx.restore();}
@@ -611,15 +607,28 @@
     for(const p of state.particles){ctx.globalAlpha=clamp(p.t/.35,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);}ctx.globalAlpha=1;
     ctx.fillStyle="#FFF";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(String(Math.floor(state.score)).padStart(6,"0"),state.w/2,48);
     ctx.textAlign="left";ctx.font="bold 10px Arial";ctx.fillStyle="#FFF";ctx.fillText("RECORDE "+String(state.best).padStart(6,"0"),14,68);
-    const lifeY=84,lifeRadius=5,lifeSpacing=15;
+    // HUD de vida e HP alinhado ao padrão visual da Fase 2.
+    const hudX=22,hudY=64,lifeRadius=7,lifeSpacing=23;
     for(let i=0;i<T.maxLives;i++){
-      ctx.beginPath();ctx.arc(14+lifeRadius+i*lifeSpacing,lifeY,lifeRadius,0,Math.PI*2);
-      ctx.fillStyle=i<state.lives?"#FF3040":"#54232B";ctx.fill();
+      const lifeX=hudX+lifeRadius+i*lifeSpacing;
+      ctx.beginPath();ctx.arc(lifeX,hudY,lifeRadius,0,Math.PI*2);
+      if(i<state.lives){
+        ctx.shadowColor="#FF303F";ctx.shadowBlur=10;ctx.fillStyle="#FF303F";ctx.fill();ctx.shadowBlur=0;
+        ctx.beginPath();ctx.arc(lifeX,hudY-lifeRadius*.35,lifeRadius*.24,0,Math.PI*2);
+        ctx.fillStyle="rgba(255,255,255,.7)";ctx.fill();
+      }else{ctx.fillStyle="#54232B";ctx.fill();}
     }
-    const hpX=14,hpY=99,hpWidth=112,hpHeight=6,hpRatio=clamp(state.hp/T.maxHP,0,1);
-    ctx.fillStyle="#263648";ctx.fillRect(hpX,hpY,hpWidth,hpHeight);
-    ctx.fillStyle="#FF3040";ctx.fillRect(hpX,hpY,hpWidth*hpRatio,hpHeight);
-    ctx.fillStyle="#FFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.fillText("HP "+Math.ceil(state.hp)+"/"+T.maxHP,hpX,hpY+19);
+    const barX=hudX,barY=hudY+25,barWidth=125,barHeight=9,hpRatio=clamp(state.hp/T.maxHP,0,1);
+    ctx.fillStyle="#303743";ctx.fillRect(barX,barY,barWidth,barHeight);
+    if(hpRatio>0){
+      ctx.shadowColor="#FF303F";ctx.shadowBlur=10;ctx.fillStyle="#FF303F";
+      ctx.fillRect(barX,barY,barWidth*hpRatio,barHeight);ctx.shadowBlur=0;
+    }
+    ctx.strokeStyle="rgba(255,255,255,.15)";ctx.lineWidth=1;ctx.strokeRect(barX,barY,barWidth,barHeight);
+    ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.textBaseline="middle";
+    ctx.fillText("HP",barX,barY+19);ctx.textAlign="right";
+    ctx.fillText(Math.ceil(state.hp)+"/"+T.maxHP,barX+barWidth,barY+19);
+    ctx.textAlign="left";ctx.textBaseline="alphabetic";
     const buttonSize=64,buttonMargin=28,tx=state.w-buttonMargin-buttonSize,ty=state.h-buttonMargin-buttonSize;
     const charge=1-clamp(state.teleport/T.teleportCooldown,0,1),padding=5,inner=buttonSize-padding*2;
     ctx.fillStyle="#101820";ctx.fillRect(tx,ty,buttonSize,buttonSize);
