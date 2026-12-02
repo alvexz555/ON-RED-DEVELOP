@@ -13,8 +13,8 @@
     playerSpeed: 250, playerRadius: 11, maxHP: 50, maxLives: 8, bossAt: 9000,
     teleportCooldown: 5, teleportMinDistance: 150,
     emitterInterval: 7, emitterWarning: 1.1, emitterActive: 3.2,
-    emitterMinSpeed: .42, emitterMaxSpeed: 1.35, emitterSpeedChangeMin: .7, emitterSpeedChangeMax: 1.6,
-    zoneRadius: 54, suctionDamagePerSecond: 5, suctionDamageInterval: 1, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
+    emitterMinSpeed: .42, emitterMaxSpeed: 1.05, emitterSpeedChangeMin: .9, emitterSpeedChangeMax: 1.8, emitterSurpriseChance: .16, emitterSurpriseMultiplier: 2.15, emitterSurpriseDuration: .72,
+    zoneRadius: 54, suctionDamagePerSecond: 5, suctionDamageInterval: 1, suctionPullMinSpeed: 240, suctionPullMaxSpeed: 620, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
     minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 60,
     minionSeparation: 30, minionSeparationForce: 1.65,
     minionInterceptSpeed: 175, minionWindup: .7, minionChargeSpeed: 470,
@@ -47,7 +47,7 @@
   const state = {
     active:false, paused:false, over:false, victory:false, gameOverShown:false, last:0, time:0,
     w:0,h:0,x:0,y:0,hp:T.maxHP,lives:T.maxLives,score:0,best:0,teleport:0,invuln:0,
-    emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,recovery:0,suctionDamageTimer:0,
+    emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,
     merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,
     freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,
     pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),
@@ -157,7 +157,7 @@
     if(state.teleport>0||state.over||state.victory)return;
     const p=safePoint(); state.x=p.x;state.y=p.y;
     state.teleport=T.teleportCooldown;state.invuln=.35;
-    state.freeze=0;state.recovery=0;
+    state.freeze=0;state.suction=0;state.suctionTarget=null;state.recovery=0;
     burst(state.x,state.y,"#FFFFFF");
   }
   function burst(x,y,color){
@@ -379,12 +379,18 @@
     let my=(keys.has("ArrowDown")||keys.has("KeyS")?1:0)-(keys.has("ArrowUp")||keys.has("KeyW")?1:0);
     if(state.joystick){mx=state.joystick.x;my=state.joystick.y;}
     const len=Math.hypot(mx,my)||1;
-    if(state.freeze>0)state.freeze=Math.max(0,state.freeze-dt);
-    else if(state.suction>0){
-      state.suction=Math.max(0,state.suction-dt);
-      state.freezeNext-=dt;
-      if(state.freezeNext<=0){state.freeze=rand(.12,.32);state.freezeNext=rand(.35,.8);}
-    } else {
+    if(state.suction>0&&state.suctionTarget){
+      // Uma vez capturada, a bolinha perde o controle direcional e é arrastada
+      // continuamente para o núcleo. O teleporte é a única saída manual.
+      const dx=state.suctionTarget.x-state.x,dy=state.suctionTarget.y-state.y;
+      const distance=Math.hypot(dx,dy);
+      if(distance>1){
+        const pullSpeed=clamp(240+distance*2.4,T.suctionPullMinSpeed,T.suctionPullMaxSpeed);
+        const step=Math.min(distance,pullSpeed*dt);
+        state.x+=dx/distance*step;state.y+=dy/distance*step;
+      }
+    }else if(state.freeze>0)state.freeze=Math.max(0,state.freeze-dt);
+    else{
       state.x+=mx/len*T.playerSpeed*dt;state.y+=my/len*T.playerSpeed*dt;
     }
     state.x=clamp(state.x, getPlayerRadius(),state.w-getPlayerRadius());
@@ -392,13 +398,26 @@
     if(state.emitter){
       const e=state.emitter;e.timer-=dt;
       e.speedTimer-=dt;
-      if(e.speedTimer<=0){e.targetSpeed=rand(T.emitterMinSpeed,T.emitterMaxSpeed);e.speedTimer=rand(T.emitterSpeedChangeMin,T.emitterSpeedChangeMax);}
-      e.speed+=(e.targetSpeed-e.speed)*Math.min(1,dt*1.8);
+      if(e.surpriseTimer===undefined)e.surpriseTimer=rand(2.5,5.5);
+      e.surpriseTimer-=dt;
+      if(e.surpriseTimer<=0&&!e.surpriseActive&&Math.random()<T.emitterSurpriseChance){
+        e.surpriseActive=T.emitterSurpriseDuration;
+        e.surpriseSpeed=e.speed*T.emitterSurpriseMultiplier;
+      }
+      if(e.surpriseActive>0){
+        e.surpriseActive=Math.max(0,e.surpriseActive-dt);
+        e.speed+=(e.surpriseSpeed-e.speed)*Math.min(1,dt*12);
+        if(e.surpriseActive===0){e.targetSpeed=rand(T.emitterMinSpeed,T.emitterMaxSpeed);e.surpriseTimer=rand(3.5,7);}
+      }else{
+        e.speedTimer-=dt;
+        if(e.speedTimer<=0){e.targetSpeed=rand(T.emitterMinSpeed,T.emitterMaxSpeed);e.speedTimer=rand(T.emitterSpeedChangeMin,T.emitterSpeedChangeMax);}
+        e.speed+=(e.targetSpeed-e.speed)*Math.min(1,dt*1.8);
+      }
       if(e.phase==="warning"){e.angle+=dt*e.speed*.55*e.spin;if(e.timer<=0){e.phase="active";e.timer=T.emitterActive;}}
       else {e.angle+=dt*e.speed*e.spin;if(laserHit(state.x,state.y,e.angle,13))damage(25);if(e.timer<=0)state.emitter=null;}
     } else if(!state.boss){
       state.emitterTimer-=dt;
-      if(state.emitterTimer<=0){state.emitter={x:state.w/2,y:state.h/2,angle:rand(0,6),spin:Math.random()<.5?-1:1,speed:rand(.48,.78),targetSpeed:rand(.48,.78),speedTimer:rand(.7,1.4),phase:"warning",timer:T.emitterWarning};state.emitterTimer=T.emitterInterval;}
+      if(state.emitterTimer<=0){state.emitter={x:state.w/2,y:state.h/2,angle:rand(0,6),spin:Math.random()<.5?-1:1,speed:rand(.48,.78),targetSpeed:rand(.48,.78),speedTimer:rand(.7,1.4),surpriseTimer:rand(2.5,5.5),surpriseActive:0,surpriseSpeed:0,phase:"warning",timer:T.emitterWarning};state.emitterTimer=T.emitterInterval;}
     }
     if(!state.boss){
       state.zoneTimer-=dt;
@@ -406,22 +425,30 @@
         spawnZone();
         state.zoneTimer=rand(T.zoneMinInterval,T.zoneMaxInterval);
       }
-      let inside=false;
-      for(const z of state.zones){z.pulse+=dt*3;z.rotation+=dt*1.8*z.spin;z.life-=dt;if(Math.hypot(state.x-z.x,state.y-z.y)<z.r+getPlayerRadius())inside=true;}
+      let caughtZone=null;
+      for(const z of state.zones){
+        z.pulse+=dt*3;z.rotation+=dt*1.8*z.spin;z.life-=dt;
+        if(!caughtZone&&Math.hypot(state.x-z.x,state.y-z.y)<z.r+getPlayerRadius())caughtZone=z;
+      }
       state.zones=state.zones.filter(z=>z.life>0);
-      if(inside){
-        state.suction=Math.max(state.suction,.45);
+      if(caughtZone&&!state.suctionTarget){
+        state.suction=1;
+        state.suctionTarget={x:caughtZone.x,y:caughtZone.y};
         state.recovery=0;
+        state.freeze=0;
+        burst(state.x,state.y,"#58BFFF");
+      }
+      if(state.suctionTarget){
+        // Mantém o núcleo como destino mesmo que o jogador tente andar ou a zona
+        // termine sua animação. Só o teleporte limpa esta captura.
+        state.suction=1;
         if(state.suctionDamageTimer<=0)state.suctionDamageTimer=T.suctionDamageInterval;
         state.suctionDamageTimer-=dt;
         if(state.suctionDamageTimer<=0){
           damage(T.suctionDamagePerSecond);
           state.suctionDamageTimer=T.suctionDamageInterval;
         }
-      }else{
-        state.suctionDamageTimer=0;
-        if(state.suction>0){state.recovery+=dt;if(state.recovery>T.zoneRecovery)state.suction=0;}
-      }
+      }else state.suctionDamageTimer=0;
     } else {
       const b=state.boss;b.orbit+=dt*1.3;b.idleTimer+=dt;if(b.idleTimer>=T.bossRegenDelay)b.hp=Math.min(b.max,b.hp+T.bossRegenPerSecond*dt);
       const bossDx=state.x-b.x,bossDy=state.y-b.y,bossDistance=Math.hypot(bossDx,bossDy)||1;
@@ -615,7 +642,7 @@
     const mode=window.ONREDGameMode?.mode==="training"?"training":"original";
     let best=0;
     try{best=Number(localStorage.getItem(mode==="training"?"onRedTrainingPhase3Best":"onRedOriginalPhase3Best")||0)||0;}catch(_){}
-    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,recovery:0,suctionDamageTimer:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),bonusPingPongTimer:rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,playerScale:1,effectMessage:"",effectMessageTimer:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
+    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),bonusPingPongTimer:rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,playerScale:1,effectMessage:"",effectMessageTimer:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
     hideAllScreens();
     if(ui.mainMenu)ui.mainMenu.classList.add("hidden");
     if(ui.pauseButton)ui.pauseButton.style.display="flex";
