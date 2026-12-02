@@ -596,66 +596,6 @@
     ctx.restore();
   }
 
-  function drawEmitter(e){
-    const warning=e.phase==="warning";
-    const reach=Math.hypot(state.w,state.h);
-    ctx.save();
-    ctx.translate(e.x,e.y);
-    ctx.rotate(e.angle);
-
-    // Seis lasers azuis, com núcleo claro. A lógica de disparo permanece intacta.
-    for(let i=0;i<6;i++){
-      ctx.save();
-      ctx.rotate(i*Math.PI/3);
-      ctx.lineCap="round";
-      ctx.beginPath();
-      ctx.moveTo(31,0);
-      ctx.lineTo(reach,0);
-      if(warning){
-        const charge=1-clamp(e.timer/T.emitterWarning,0,1);
-        ctx.globalAlpha=.3+charge*.45;
-        ctx.strokeStyle="#65B8FF";
-        ctx.lineWidth=2+charge*2;
-        ctx.setLineDash([9,8]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }else{
-        ctx.globalCompositeOperation="lighter";
-        ctx.globalAlpha=.3;
-        ctx.strokeStyle="#168BFF";
-        ctx.lineWidth=22;
-        ctx.shadowColor="#168BFF";
-        ctx.shadowBlur=18;
-        ctx.stroke();
-        ctx.globalAlpha=.85;
-        ctx.strokeStyle="#399EFF";
-        ctx.lineWidth=9;
-        ctx.shadowBlur=12;
-        ctx.stroke();
-        ctx.globalAlpha=1;
-        ctx.strokeStyle="#EAF7FF";
-        ctx.lineWidth=2.5;
-        ctx.shadowColor="#FFFFFF";
-        ctx.shadowBlur=7;
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // Núcleo hexagonal azul com contorno preto, limpo e legível.
-    ctx.globalCompositeOperation="source-over";
-    ctx.shadowColor="#168BFF";
-    ctx.shadowBlur=warning?8:14;
-    polygon(0,0,31,6,Math.PI/6,"#168BFF","#05080D");
-    ctx.shadowBlur=0;
-    polygon(0,0,23,6,Math.PI/6,"#237FC7","#05080D");
-    polygon(0,0,13,6,Math.PI/6,"#8CCBFF","#102033");
-    ctx.beginPath();
-    ctx.arc(0,0,5,0,Math.PI*2);
-    ctx.fillStyle="#FFFFFF";
-    ctx.fill();
-    ctx.restore();
-  }
 
   function draw(){
     ctx.clearRect(0,0,state.w,state.h);
@@ -663,7 +603,12 @@
     ctx.strokeStyle="rgba(50,145,220,.07)";ctx.lineWidth=1;
     for(let x=0;x<state.w;x+=36){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,state.h);ctx.stroke();}
     for(let y=0;y<state.h;y+=36){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(state.w,y);ctx.stroke();}
-    if(state.emitter)drawEmitter(state.emitter);
+    if(state.emitter){
+      const e=state.emitter;polygon(e.x,e.y,28,6,e.angle,"#168BFF","#8CCBFF");
+      ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.angle);
+      for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.strokeStyle=e.phase==="warning"?"rgba(88,191,255,.55)":"rgba(88,191,255,.9)";ctx.lineWidth=e.phase==="warning"?2:5;ctx.setLineDash(e.phase==="warning"?[8,8]:[]);ctx.beginPath();ctx.moveTo(28,0);ctx.lineTo(Math.max(state.w,state.h),0);ctx.stroke();}
+      ctx.restore();ctx.setLineDash([]);
+    }
     for(const z of state.zones)drawSuctionZone(z);
     state.merges.forEach(drawMerge);
     if(state.boss){
@@ -689,6 +634,8 @@
     ctx.beginPath();ctx.arc(state.x,state.y,getPlayerRadius(),0,Math.PI*2);ctx.fillStyle="#FFFFFF";ctx.shadowColor="#FFFFFF";ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
     for(const p of state.particles){ctx.globalAlpha=clamp(p.t/.35,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);}ctx.globalAlpha=1;
     ctx.fillStyle="#FFF";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(String(Math.floor(state.score)).padStart(6,"0"),state.w/2,48);
+    ctx.textAlign="left";ctx.font="bold 10px Arial";ctx.fillStyle="#FFF";ctx.fillText("RECORDE "+String(state.best).padStart(6,"0"),14,68);
+    // HUD de vida e HP alinhado ao padrão visual da Fase 2.
     const hudX=22,hudY=64,lifeRadius=7,lifeSpacing=23;
     for(let i=0;i<T.maxLives;i++){
       const lifeX=hudX+lifeRadius+i*lifeSpacing;
@@ -701,12 +648,15 @@
     }
     const barX=hudX,barY=hudY+25,barWidth=125,barHeight=9,hpRatio=clamp(state.hp/T.maxHP,0,1);
     ctx.fillStyle="#303743";ctx.fillRect(barX,barY,barWidth,barHeight);
-    if(hpRatio>0){ctx.shadowColor="#FF303F";ctx.shadowBlur=10;ctx.fillStyle="#FF303F";ctx.fillRect(barX,barY,barWidth*hpRatio,barHeight);ctx.shadowBlur=0;}
+    if(hpRatio>0){
+      ctx.shadowColor="#FF303F";ctx.shadowBlur=10;ctx.fillStyle="#FF303F";
+      ctx.fillRect(barX,barY,barWidth*hpRatio,barHeight);ctx.shadowBlur=0;
+    }
     ctx.strokeStyle="rgba(255,255,255,.15)";ctx.lineWidth=1;ctx.strokeRect(barX,barY,barWidth,barHeight);
     ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.textBaseline="middle";
-    ctx.fillText("HP",barX,barY+19);ctx.textAlign="right";ctx.fillText(Math.ceil(state.hp)+"/"+T.maxHP,barX+barWidth,barY+19);
+    ctx.fillText("HP",barX,barY+19);ctx.textAlign="right";
+    ctx.fillText(Math.ceil(state.hp)+"/"+T.maxHP,barX+barWidth,barY+19);
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
-    ctx.fillStyle="#AAB4C3";ctx.font="bold 9px Arial";ctx.fillText("RECORDE "+String(state.best).padStart(6,"0"),barX,barY+37);
     const buttonSize=64,buttonMargin=28,tx=state.w-buttonMargin-buttonSize,ty=state.h-buttonMargin-buttonSize;
     const charge=1-clamp(state.teleport/T.teleportCooldown,0,1),padding=5,inner=buttonSize-padding*2;
     ctx.fillStyle="#101820";ctx.fillRect(tx,ty,buttonSize,buttonSize);
@@ -724,7 +674,7 @@
     if(state.boss){const ax=state.w-118,ay=state.h-74,ready=state.electricCooldown<=0&&state.lives>1;ctx.beginPath();ctx.arc(ax,ay,27,0,Math.PI*2);ctx.fillStyle=ready?"rgba(255,48,64,.9)":"rgba(75,65,75,.85)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#FFFFFF";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ϟ",ax,ay);ctx.textBaseline="alphabetic";ctx.font="bold 9px Arial";ctx.fillText(state.lives<=1?"BLOQUEADO":"RAIO · 1 VIDA",ax,ay+43);}
     if(state.mergeMessageTimer>0){ctx.fillStyle="#FF7180";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText(state.mergeMessage||"",state.w/2,state.h-112);}
      if(state.effectMessageTimer>0){ctx.save();ctx.globalAlpha=clamp(state.effectMessageTimer/.35,0,1);ctx.fillStyle="#FFFFFF";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.shadowColor="#58BFFF";ctx.shadowBlur=12;ctx.fillText(state.effectMessage,state.w/2,state.h-136);ctx.restore();}
-    if(state.fullHpMerges>0){ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.fillText("MERGES "+state.fullHpMerges+"/3",22,145);}
+    if(state.fullHpMerges>0){ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.fillText("MERGES "+state.fullHpMerges+"/3",14,122);}
     if(state.victory){
       ctx.fillStyle="rgba(0,0,0,.78)";ctx.fillRect(0,0,state.w,state.h);ctx.textAlign="center";
       ctx.fillStyle="#FFF";ctx.font="900 30px Arial";ctx.fillText("FASE 3 CONCLUÍDA",state.w/2,state.h/2-12);
