@@ -1255,3 +1255,48 @@ button {
   border:0 !important;
   box-shadow:none !important;
 }
+
+
+/* SUCTION CUTSCENE · charged ball teleports above the phase title */
+.phase-suction-transition.is-active .suction-transition-ball{
+  animation:suctionBallChargeAndRise 8.1s cubic-bezier(.18,.72,.2,1) both;
+}
+@keyframes suctionBallChargeAndRise{
+  0%,12%{opacity:0;left:10%;top:43%;transform:translate(0,0) scale(1);filter:none}
+  16%{opacity:1;left:10%;top:43%;transform:translate(0,0) scale(1);filter:none}
+  34%{opacity:1;left:10%;top:43%;transform:translate(8vw,0) scale(.98)}
+  48%{opacity:1;left:10%;top:42%;transform:translate(21vw,-1vh) scale(.9) rotate(80deg)}
+  57%{opacity:1;left:10%;top:44%;transform:translate(31vw,1vh) scale(.72,.86) rotate(210deg);filter:blur(.4px)}
+  64%{opacity:.9;left:10%;top:43%;transform:translate(38vw,0) scale(.28,.62) rotate(420deg);filter:blur(1.4px)}
+  68%,78%{opacity:0;left:10%;top:43%;transform:translate(40vw,0) scale(.02);filter:blur(4px)}
+  84%{opacity:0;left:10%;top:43%;transform:translate(40vw,0) scale(.02);filter:blur(3px)}
+  87%{opacity:1;left:10%;top:43%;transform:translate(57vw,0) scale(.82);filter:drop-shadow(0 0 5px rgba(75,180,255,.8))}
+  90%{opacity:1;left:10%;top:43%;transform:translate(57vw,0) scale(1.12);background:radial-gradient(circle at 32% 27%,#fff 0 12%,#a9eaff 34%,#168bff 72%,#07509b 100%);box-shadow:0 0 12px 5px rgba(85,190,255,.9),0 0 30px 14px rgba(22,139,255,.72),inset 0 0 10px rgba(255,255,255,.95)}
+  93%{opacity:1;left:10%;top:43%;transform:translate(57vw,0) scale(1.2);background:radial-gradient(circle at 32% 27%,#fff 0 12%,#a9eaff 34%,#168bff 72%,#07509b 100%);box-shadow:0 0 18px 8px rgba(85,190,255,1),0 0 42px 20px rgba(22,139,255,.85),inset 0 0 12px #fff}
+  95%{opacity:0;left:10%;top:43%;transform:translate(57vw,0) scale(1.8);filter:blur(5px)}
+  96%{opacity:0;left:calc(50% - 21px);top:62%;transform:translate(0,0) scale(.25);filter:blur(3px)}
+  97%{opacity:1;left:calc(50% - 21px);top:62%;transform:translate(0,0) scale(1.18);background:radial-gradient(circle at 32% 27%,#fff 0 12%,#a9eaff 34%,#168bff 72%,#07509b 100%);box-shadow:0 0 18px 8px rgba(85,190,255,1),0 0 42px 20px rgba(22,139,255,.9),inset 0 0 12px #fff}
+  100%{opacity:1;left:calc(50% - 21px);top:62%;transform:translate(0,0) scale(1);background:radial-gradient(circle at 32% 27%,#fff 0 12%,#a9eaff 34%,#168bff 72%,#07509b 100%);box-shadow:0 0 14px 6px rgba(85,190,255,.95),0 0 34px 16px rgba(22,139,255,.8),inset 0 0 10px #fff}
+}
+.phase-suction-transition.is-active .suction-title-flash{
+  animation:suctionTitleFlash .72s 7.72s ease-out both;
+}
+.suction-title-flash{
+  position:absolute;
+  left:50%;
+  top:64%;
+  width:clamp(110px,32vw,250px);
+  aspect-ratio:1;
+  border-radius:50%;
+  opacity:0;
+  transform:translate(-50%,-50%) scale(.12);
+  pointer-events:none;
+  background:radial-gradient(circle,#fff 0 4%,#c9f2ff 12%,rgba(65,174,255,.92) 28%,rgba(22,139,255,.38) 52%,transparent 72%);
+  filter:blur(1px);
+}
+@keyframes suctionTitleFlash{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.12)}
+  22%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
+  55%{opacity:.78;transform:translate(-50%,-50%) scale(1.38)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}
+}
