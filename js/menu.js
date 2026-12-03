@@ -227,18 +227,18 @@
         overlay.classList.remove("is-revealing");
         overlay.classList.add("is-active");
         overlay.setAttribute("aria-hidden", "false");
-        // A cena começa sobre o último quadro da Fase 1. O runtime é encerrado
-        // para congelar a ação enquanto a transformação acontece.
-        if (window.ONREDMainGame) window.ONREDMainGame.exit();
+        // Mantém o último quadro vivo sob a cena. O runtime só é encerrado
+        // depois da transformação, evitando limpar o canvas no primeiro frame.
         window.setTimeout(() => {
+            if (window.ONREDMainGame) window.ONREDMainGame.exit();
             startMode(mode, nextPhase, true);
             overlay.classList.add("is-revealing");
             window.setTimeout(() => {
                 overlay.classList.remove("is-active", "is-revealing");
                 overlay.setAttribute("aria-hidden", "true");
                 phaseTransitionLocked = false;
-            }, 720);
-        }, 2780);
+            }, 900);
+        }, 6400);
     }
 
     function handlePhaseVictory(phase, phaseScore = 0) {
