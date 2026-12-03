@@ -294,11 +294,8 @@
                 action();
             });
         };
-        bindMenuAction("phaseOneOriginalButton", () => startMode("original", 1));
         bindMenuAction("phaseOneTrainingButton", () => startMode("training", 1));
-        bindMenuAction("phaseTwoOriginalButton", () => startMode("original", 2));
         bindMenuAction("phaseTwoTrainingButton", () => startMode("training", 2));
-        bindMenuAction("phaseThreeOriginalButton", () => startMode("original", 3));
         bindMenuAction("phaseThreeTrainingButton", () => startMode("training", 3));
         bindMenuAction("phasesButton", () => openPanel("phasesPanel"));
         $("recordsButton")?.addEventListener("click", () => openPanel("recordsPanel"));
