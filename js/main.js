@@ -1935,7 +1935,17 @@ function restartONREDGame() {
 
 function returnToMainMenu() {
 
-    if (gameState !== GAME_STATE.GAME_OVER && gameState !== GAME_STATE.VICTORY && gameState !== GAME_STATE.PAUSED) return;
+    const isClassicPhaseTransition = Boolean(
+        window.ONREDModeManager &&
+        typeof window.ONREDModeManager.getCampaign === "function" &&
+        window.ONREDModeManager.getCampaign()?.transitioning === true
+    );
+    if (
+        gameState !== GAME_STATE.GAME_OVER &&
+        gameState !== GAME_STATE.VICTORY &&
+        gameState !== GAME_STATE.PAUSED &&
+        !isClassicPhaseTransition
+    ) return;
 
     gameState = GAME_STATE.MENU;
     gameStarted = false;
