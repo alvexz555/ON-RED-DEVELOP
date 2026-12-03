@@ -472,10 +472,15 @@ function pointerDown(event) {
         return;
     }
 
-    const dx = pos.x - joystick.baseX;
-    const dy = pos.y - joystick.baseY;
+    const world = getWorld();
+    const split = world.width / 2;
+    const side = joystick.side === "right" ? "right" : "left";
+    const onSelectedSide = side === "right" ? pos.x >= split : pos.x < split;
+    if (!onSelectedSide) return;
 
-    if (Math.hypot(dx, dy) > 90) return;
+    // Analógico flutuante: nasce onde o jogador toca, dentro do lado escolhido.
+    joystick.baseX = Math.max(60, Math.min(world.width - 60, pos.x));
+    joystick.baseY = Math.max(60, Math.min(world.height - 60, pos.y));
 
     joystick.active = true;
     joystick.pointerId = event.pointerId;
@@ -666,6 +671,7 @@ function resetJoystick() {
 
     joystick.active = false;
     joystick.pointerId = null;
+    updateJoystickPosition();
 }
 
 function getPosition(event) {
