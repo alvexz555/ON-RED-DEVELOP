@@ -253,7 +253,7 @@
                 overlay.setAttribute("aria-hidden", "true");
                 phaseTransitionLocked = false;
             }, 900);
-        }, 12500);
+        }, 17500);
     }
 
     function playCutscenePreview(phase) {
