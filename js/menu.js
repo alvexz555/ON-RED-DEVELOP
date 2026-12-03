@@ -218,9 +218,10 @@
 
     function handlePhaseVictory(phase, phaseScore = 0) {
         const selected = window.ONREDGameMode || { mode: "original", phase: 1 };
-        const nextPhase = selected.mode === "training"
-            ? phase
-            : (phase === 1 ? 2 : phase === 2 ? 3 : 1);
+        // O Treino continua sendo uma sessão isolada: mantém a tela de vitória
+        // própria da fase e nunca entra no ciclo contínuo do Modo Clássico.
+        if (selected.mode === "training") return false;
+        const nextPhase = phase === 1 ? 2 : phase === 2 ? 3 : 1;
         if (selected.mode === "original" && campaign) {
             const runtime = phase === 1 ? window.ONREDMainGame : phase === 2 ? window.ONREDPhase2Game : window.ONREDPhase3Game;
             const runtimeState = runtime && typeof runtime.getState === "function" ? runtime.getState() : null;
