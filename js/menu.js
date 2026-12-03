@@ -5,7 +5,7 @@
 (() => {
     "use strict";
     const $ = id => document.getElementById(id);
-    const panels = ["phasesPanel", "recordsPanel", "instructionsPanel", "settingsPanel"].map($).filter(Boolean);
+    const panels = ["phasesPanel", "cutscenesPanel", "recordsPanel", "instructionsPanel", "settingsPanel"].map($).filter(Boolean);
     const home = $("menuHome");
     const container = $("mainMenu");
     const bestScore = $("bestScore");
@@ -256,6 +256,31 @@
         }, 9000);
     }
 
+    function playCutscenePreview(phase) {
+        if (phaseTransitionLocked) return;
+        const overlay = $(phase === 1 ? "phaseTransition" : "phaseTwoToThreeTransition");
+        if (!overlay) {
+            showRuntimeError("A cutscene selecionada não foi encontrada.");
+            return;
+        }
+        phaseTransitionLocked = true;
+        showMenu();
+        closePanels();
+        overlay.classList.remove("is-revealing");
+        overlay.classList.add("is-active");
+        overlay.setAttribute("aria-hidden", "false");
+        // Prévia isolada: não inicia fases, não altera campanha nem recordes.
+        window.setTimeout(() => {
+            overlay.classList.add("is-revealing");
+            window.setTimeout(() => {
+                overlay.classList.remove("is-active", "is-revealing");
+                overlay.setAttribute("aria-hidden", "true");
+                phaseTransitionLocked = false;
+                openPanel("cutscenesPanel");
+            }, 900);
+        }, 9000);
+    }
+
     function handlePhaseVictory(phase, phaseScore = 0) {
         const selected = window.ONREDGameMode || { mode: "original", phase: 1 };
         // O Treino continua sendo uma sessão isolada: mantém a tela de vitória
@@ -316,6 +341,9 @@
         bindMenuAction("phaseTwoTrainingButton", () => startMode("training", 2));
         bindMenuAction("phaseThreeTrainingButton", () => startMode("training", 3));
         bindMenuAction("phasesButton", () => openPanel("phasesPanel"));
+        bindMenuAction("cutscenesButton", () => openPanel("cutscenesPanel"));
+        bindMenuAction("previewCutsceneOneButton", () => playCutscenePreview(1));
+        bindMenuAction("previewCutsceneTwoButton", () => playCutscenePreview(2));
         $("recordsButton")?.addEventListener("click", () => openPanel("recordsPanel"));
         $("instructionsButton")?.addEventListener("click", () => openPanel("instructionsPanel"));
         $("settingsButton")?.addEventListener("click", () => openPanel("settingsPanel"));
