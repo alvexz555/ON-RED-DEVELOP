@@ -1110,8 +1110,11 @@ const keyboard = window.ONREDKeyboardController
     : { x: 0, y: 0 };
 
 // Combina os dois controles.
-let moveX = joystick.x + keyboard.x;
-let moveY = joystick.y + keyboard.y;
+const carriedTouch = window.ONREDModeManager && window.ONREDModeManager.getTouchVector
+    ? window.ONREDModeManager.getTouchVector()
+    : null;
+let moveX = (joystick.active ? joystick.x : (carriedTouch ? carriedTouch.x : 0)) + keyboard.x;
+let moveY = (joystick.active ? joystick.y : (carriedTouch ? carriedTouch.y : 0)) + keyboard.y;
 
 // Normaliza para impedir velocidade excessiva.
 const movementMagnitude = Math.hypot(moveX, moveY);
