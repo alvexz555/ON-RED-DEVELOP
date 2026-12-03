@@ -177,7 +177,9 @@
             console.error("[ON RED] Runtime da Fase 1 não encontrado.");
             return;
         }
-        if (!continueCampaign || !campaign || campaign.mode !== mode) {\n            campaign = { mode, score: 0, best: readClassicBest(), transitioning: false };\n        }\n        window.ONREDGameMode = { mode, phase, campaign };
+        if (!continueCampaign || !campaign || campaign.mode !== mode) {
+            campaign = { mode, score: 0, best: readClassicBest(), transitioning: false };
+        }\n        window.ONREDGameMode = { mode, phase, campaign };
         hideMenu();
         try {
             if (phase === 1) window.startONREDGame();
@@ -193,10 +195,15 @@
         const nextPhase = selected.mode === "training"
             ? phase
             : (phase === 1 ? 2 : phase === 2 ? 3 : 1);
+        if (selected.mode === "original" && campaign) {
+            campaign.score += Math.max(0, Math.floor(Number(phaseScore) || 0));
+            saveClassicBest(campaign.score);
+            campaign.transitioning = true;
+        }
         if (phase === 1 && window.ONREDMainGame) window.ONREDMainGame.exit();
         if (phase === 2 && window.ONREDPhase2Game) window.ONREDPhase2Game.exit();
         if (phase === 3 && window.ONREDPhase3Game) window.ONREDPhase3Game.exit();
-        startMode(selected.mode, nextPhase);
+        startMode(selected.mode, nextPhase, true);
         return true;
     }
     function initialize() {
