@@ -10,7 +10,7 @@
   const ctx = canvas.getContext("2d");
   const keys = new Set();
   const T = {
-    playerSpeed: 250, playerRadius: 11, maxHP: 50, maxLives: 8, bossAt: 9000,
+    playerSpeed: 250, playerRadius: 11, maxHP: 50, maxLives: 8, bossAtSeconds: 105,
     teleportCooldown: 5, teleportMinDistance: 150,
     emitterInterval: 7, emitterWarning: 1.1, emitterActive: 3.2,
     emitterMinSpeed: .42, emitterMaxSpeed: 1.05, emitterSpeedChangeMin: .9, emitterSpeedChangeMax: 1.8, emitterSurpriseChance: .16, emitterSurpriseMultiplier: 2.15, emitterSurpriseDuration: .72,
@@ -386,7 +386,7 @@
     for(const fx of state.lightningEffects)fx.life-=dt;
     state.lightningEffects=state.lightningEffects.filter(fx=>fx.life>0);
     updateMerges(dt);
-    if(!state.boss&&state.score>=T.bossAt)startBoss();
+    if(!state.boss&&state.time>=T.bossAtSeconds)startBoss();
     let mx=(keys.has("ArrowRight")||keys.has("KeyD")?1:0)-(keys.has("ArrowLeft")||keys.has("KeyA")?1:0);
     let my=(keys.has("ArrowDown")||keys.has("KeyS")?1:0)-(keys.has("ArrowUp")||keys.has("KeyW")?1:0);
     if(state.joystick){mx=state.joystick.x;my=state.joystick.y;}
