@@ -312,7 +312,7 @@
     updateReviveOffer();
     if (ui.pauseButton) ui.pauseButton.style.display = "none";
     hideScreen(ui.pauseScreen);
-    if (ui.finalScore) ui.finalScore.textContent = String(Math.floor(state.score)).padStart(6, "0");
+    if (ui.finalScore) ui.finalScore.textContent = String(window.ONREDModeManager ? window.ONREDModeManager.getDisplayScore(state.score) : Math.floor(state.score)).padStart(6, "0");
     if (ui.bestScoreGameOver) ui.bestScoreGameOver.textContent = String(state.best).padStart(6, "0");
     showScreen(ui.gameOverScreen);
     if (window.ONREDAudio) {
@@ -329,7 +329,7 @@
     if (state.victoryShown) return;
     state.victoryShown = true;
     saveBestScore();
-    if (window.ONREDModeManager && window.ONREDModeManager.handlePhaseVictory(2)) return;
+    if (window.ONREDModeManager && window.ONREDModeManager.handlePhaseVictory(2, state.score)) return;
     if (ui.pauseButton) ui.pauseButton.style.display = "none";
     hideScreen(ui.pauseScreen);
     if (ui.victoryFinalScore) ui.victoryFinalScore.textContent = String(Math.floor(state.score)).padStart(6, "0");
