@@ -204,7 +204,8 @@
         }
         if (!continueCampaign || !campaign || campaign.mode !== mode) {
             campaign = { mode, score: 0, best: readClassicBest(), transitioning: false };
-        }\n        window.ONREDGameMode = { mode, phase, campaign };
+        }
+        window.ONREDGameMode = { mode, phase, campaign };
         hideMenu();
         try {
             if (phase === 1) window.startONREDGame();
