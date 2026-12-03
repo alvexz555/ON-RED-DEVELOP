@@ -28,8 +28,8 @@
   const T = {
     playerSpeed: 250, playerRadius: 11, maxHP: 50, maxLives: 8, bossAtSeconds: 105,
     teleportCooldown: 5, teleportMinDistance: 150,
-    emitterInterval: 7, emitterWarning: 1.1, emitterActive: 3.2,
-    emitterMinSpeed: .42, emitterMaxSpeed: 1.05, emitterSpeedChangeMin: .9, emitterSpeedChangeMax: 1.8, emitterSurpriseChance: .16, emitterSurpriseMultiplier: 2.15, emitterSurpriseDuration: .72,
+    emitterInterval: 6, emitterWarning: .9, emitterActive: 3.2,
+    emitterMinSpeed: .55, emitterMaxSpeed: 1.2, emitterSpeedChangeMin: .9, emitterSpeedChangeMax: 1.8, emitterSurpriseChance: .16, emitterSurpriseMultiplier: 2.15, emitterSurpriseDuration: .72,
     zoneRadius: 54, suctionDamagePerSecond: 5, suctionDamageInterval: 1, suctionPullMinSpeed: 240, suctionPullMaxSpeed: 620, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
     minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 33, minionClearRespawnDelay: 15,
     minionSeparation: 30, minionSeparationForce: 1.65,
@@ -340,7 +340,14 @@
     }else{
       ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
       const hit=state.minions.findIndex(m=>Math.hypot(m.x-ball.x,m.y-ball.y)<m.r+ball.r);
-      if(hit>=0){applyRandomSquareEffect(hit);ball.life=0;}
+      if(hit>=0){
+        applyRandomSquareEffect(hit);
+        // O impacto da bolinha libera uma onda não letal que paralisa os Minions restantes.
+        for(const minion of state.minions){minion.stun=Math.max(minion.stun||0,2);minion.vx=0;minion.vy=0;}
+        setRandomEffectMessage("ONDA DE CHOQUE · 2s DE RESPIRO");
+        burst(ball.x,ball.y,"#B8F4FF");
+        ball.life=0;
+      }
     }
     if(ball.life<=0||ball.x<-20||ball.x>state.w+20||ball.y<-20||ball.y>state.h+20)state.pingPong=null;
   }
@@ -437,9 +444,9 @@
       if(e.surpriseTimer===undefined)e.surpriseTimer=rand(3.5,6);
       e.surpriseTimer-=dt;
       if(e.surpriseTimer<=0&&!e.surpriseActive){
-        if(Math.random()<(.12+pressure*.08)){
+        if(Math.random()<(.14+pressure*.1)){
           e.surpriseActive=.55+pressure*.15;
-          e.surpriseSpeed=e.speed*(1.7+pressure*.2);
+          e.surpriseSpeed=e.speed*(1.85+pressure*.25);
         }else e.surpriseTimer=rand(1.8,3.2);
       }
       if(e.surpriseActive>0){
@@ -449,8 +456,8 @@
       }else{
         e.speedTimer-=dt;
         if(e.speedTimer<=0){
-          const speedScale=1+pressure*.28;
-          e.targetSpeed=rand(.48,.78)*speedScale;
+          const speedScale=1+pressure*.35;
+          e.targetSpeed=rand(.65,.95)*speedScale;
           e.speedTimer=rand(1.5-pressure*.5,2.2-pressure*.5);
         }
         e.speed+=(e.targetSpeed-e.speed)*Math.min(1,dt*1.8);
@@ -464,12 +471,12 @@
       state.emitterTimer-=dt;
       if(state.emitterTimer<=0){
         const pressure=getPressure();
-        const speedScale=1+pressure*.28;
+        const speedScale=1+pressure*.35;
         state.emitter={x:state.w/2,y:state.h/2,angle:rand(0,6),spin:Math.random()<.5?-1:1,
-          speed:rand(.48,.78)*speedScale,targetSpeed:rand(.48,.78)*speedScale,
+          speed:rand(.65,.95)*speedScale,targetSpeed:rand(.65,.95)*speedScale,
           speedTimer:rand(1.5-pressure*.5,2.2-pressure*.5),surpriseTimer:rand(3.5,6),
-          surpriseActive:0,surpriseSpeed:0,phase:"warning",timer:1.1-pressure*.15};
-        state.emitterTimer=7-pressure*1.6;
+          surpriseActive:0,surpriseSpeed:0,phase:"warning",timer:.9-pressure*.12};
+        state.emitterTimer=6-pressure*1.2;
       }
     }
     if(!state.boss){
@@ -545,7 +552,10 @@
       }
       for(let i=0;i<state.minions.length;i++){
         const m=state.minions[i];
-        m.hitLock=Math.max(0,m.hitLock-dt);m.dash-=dt;
+        m.hitLock=Math.max(0,m.hitLock-dt);
+        m.stun=Math.max(0,(m.stun||0)-dt);
+        if(m.stun>0){m.vx=0;m.vy=0;continue;}
+        m.dash-=dt;
         const dx=state.x-m.x,dy=state.y-m.y,d=Math.hypot(dx,dy)||1;
         let targetX=state.x,targetY=state.y,speed=T.minionSpeed;
         if(m.type==="interceptor"){
@@ -736,7 +746,8 @@
       ctx.fillStyle="#263648";ctx.fillRect(state.w*.2,18,state.w*.6,8);ctx.fillStyle="#168BFF";ctx.fillRect(state.w*.2,18,state.w*.6*(b.hp/b.max),8);
       ctx.fillStyle="#FFF";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText("BOSS HEXAGONAL · "+Math.ceil(b.hp),state.w/2,13);
       for(const m of state.minions){
-         polygon(m.x,m.y,m.r,4,Math.PI/4,m.electrified?"#00DFFF":"#58BFFF","#FFFFFF");
+         polygon(m.x,m.y,m.r,4,Math.PI/4,m.stun>0?"#DDFBFF":(m.electrified?"#00DFFF":"#58BFFF"),"#FFFFFF");
+         if(m.stun>0){ctx.save();ctx.strokeStyle="#B8F4FF";ctx.lineWidth=2;ctx.shadowColor="#B8F4FF";ctx.shadowBlur=15;ctx.beginPath();ctx.arc(m.x,m.y,m.r+5,0,Math.PI*2);ctx.stroke();ctx.restore();}
          if(m.electrified){ctx.save();ctx.strokeStyle="#B9FAFF";ctx.lineWidth=2;ctx.shadowColor="#00DFFF";ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(m.x-5,m.y-15);ctx.lineTo(m.x+2,m.y-4);ctx.lineTo(m.x-3,m.y+2);ctx.lineTo(m.x+6,m.y+14);ctx.stroke();ctx.restore();}
        }
       if(state.pingPong){ctx.save();ctx.shadowColor=state.pingPong.bonus?"#8CCBFF":"#FFFFFF";ctx.shadowBlur=state.pingPong.bonus?24:16;ctx.beginPath();ctx.arc(state.pingPong.x,state.pingPong.y,state.pingPong.r,0,Math.PI*2);ctx.fillStyle="#FFFFFF";ctx.fill();ctx.strokeStyle=state.pingPong.bonus?"#8CCBFF":"#58BFFF";ctx.lineWidth=state.pingPong.bonus?3:2;ctx.stroke();ctx.restore();}
