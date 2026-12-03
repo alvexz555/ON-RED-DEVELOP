@@ -314,7 +314,11 @@
     if (ui.pauseButton) ui.pauseButton.style.display = "none";
     hideScreen(ui.pauseScreen);
     if (ui.finalScore) ui.finalScore.textContent = String(window.ONREDModeManager ? window.ONREDModeManager.getDisplayScore(state.score) : Math.floor(state.score)).padStart(6, "0");
-    if (ui.bestScoreGameOver) ui.bestScoreGameOver.textContent = String(state.best).padStart(6, "0");
+    if (ui.bestScoreGameOver) {
+      const best = window.ONREDGameMode?.mode === "original" && window.ONREDModeManager?.getClassicBest
+        ? window.ONREDModeManager.getClassicBest() : state.best;
+      ui.bestScoreGameOver.textContent = String(best).padStart(6, "0");
+    }
     showScreen(ui.gameOverScreen);
     if (window.ONREDAudio) {
       window.ONREDAudio.stopMusic();
