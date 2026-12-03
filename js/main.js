@@ -102,22 +102,15 @@ function loadBestScore() {
 }
 
 function saveBestScore(finalScore) {
-
-    if (finalScore <= scoreState.best) {
-        return false;
-    }
-
+    // No Modo Clássico, o recorde é único e gerenciado pela campanha.
+    if (window.ONREDGameMode?.mode !== "training") return false;
+    if (finalScore <= scoreState.best) return false;
     scoreState.best = finalScore;
-
     try {
-        localStorage.setItem(
-            scoreState.storageKey,
-            String(finalScore)
-        );
+        localStorage.setItem(scoreState.storageKey, String(finalScore));
     } catch (error) {
         return false;
     }
-
     return true;
 }
 
@@ -1821,8 +1814,10 @@ window.startONREDGame = function () {
     if (gameStarted) return;
     if (window.ONREDModeManager) window.ONREDModeManager.consumeLaunch();
     const mode = window.ONREDGameMode && window.ONREDGameMode.mode === "training" ? "training" : "original";
-    scoreState.storageKey = mode === "training" ? "onRedTrainingPhase1Best" : "onRedOriginalPhase1Best";
-    loadBestScore();
+    scoreState.storageKey = mode === "training" ? "onRedTrainingPhase1Best" : "onRedClassicBest";
+    scoreState.best = mode === "training"
+        ? loadBestScore()
+        : (window.ONREDModeManager?.getClassicBest?.() || 0);
 
     gameStarted = true;
     gameState = GAME_STATE.PLAYING;
