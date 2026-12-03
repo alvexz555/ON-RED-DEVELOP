@@ -9,6 +9,8 @@
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext("2d");
   const keys = new Set();
+  const hasTouchInput = typeof navigator !== "undefined" &&
+    (navigator.maxTouchPoints > 0 || "ontouchstart" in window);
   const JOYSTICK_SIDE_KEY = "onRedJoystickSide";
   let joystickSide = "left";
   function readJoystickSide() {
@@ -729,12 +731,13 @@
     ctx.strokeStyle=state.teleport<=0?"#FFFFFF":"#168BFF";ctx.lineWidth=3;ctx.strokeRect(tx,ty,buttonSize,buttonSize);
     ctx.fillStyle="#FFFFFF";ctx.font="bold 20px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("↯",tx+buttonSize/2,ty+buttonSize/2);
     ctx.textBaseline="alphabetic";ctx.textAlign="center";ctx.font="bold 9px Arial";ctx.fillText(state.teleport<=0?"TELETRANSPORTE":state.teleport.toFixed(1)+"s",tx+buttonSize/2,ty+buttonSize+13);
-    {
+    if(hasTouchInput){
       const j=state.joystick;
-      const baseX=j?j.originX:(joystickSide==="right"?state.w-115:115);
-      const baseY=j?j.originY:state.h-115;
-      const knobX=j?baseX+j.x*55:baseX;
-      const knobY=j?baseY+j.y*55:baseY;
+      const hasFloatingOrigin=j&&Number.isFinite(j.originX)&&Number.isFinite(j.originY);
+      const baseX=hasFloatingOrigin?j.originX:(joystickSide==="right"?state.w-115:115);
+      const baseY=hasFloatingOrigin?j.originY:state.h-115;
+      const knobX=j?baseX+(Number(j.x)||0)*55:baseX;
+      const knobY=j?baseY+(Number(j.y)||0)*55:baseY;
       ctx.beginPath();ctx.arc(baseX,baseY,55,0,Math.PI*2);
       ctx.fillStyle="rgba(180,180,180,0.3)";ctx.fill();
       ctx.beginPath();ctx.arc(knobX,knobY,22,0,Math.PI*2);
