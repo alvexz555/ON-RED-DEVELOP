@@ -216,11 +216,36 @@
         }
     }
 
+    let phaseTransitionLocked = false;
+    function playPhaseOneToTwoCutscene(nextPhase, mode) {
+        const overlay = $("phaseTransition");
+        if (!overlay) {
+            startMode(mode, nextPhase, true);
+            return;
+        }
+        phaseTransitionLocked = true;
+        overlay.classList.remove("is-revealing");
+        overlay.classList.add("is-active");
+        overlay.setAttribute("aria-hidden", "false");
+        // A cena começa sobre o último quadro da Fase 1. O runtime é encerrado
+        // para congelar a ação enquanto a transformação acontece.
+        if (window.ONREDMainGame) window.ONREDMainGame.exit();
+        window.setTimeout(() => {
+            startMode(mode, nextPhase, true);
+            overlay.classList.add("is-revealing");
+            window.setTimeout(() => {
+                overlay.classList.remove("is-active", "is-revealing");
+                overlay.setAttribute("aria-hidden", "true");
+                phaseTransitionLocked = false;
+            }, 720);
+        }, 2780);
+    }
+
     function handlePhaseVictory(phase, phaseScore = 0) {
         const selected = window.ONREDGameMode || { mode: "original", phase: 1 };
         // O Treino continua sendo uma sessão isolada: mantém a tela de vitória
         // própria da fase e nunca entra no ciclo contínuo do Modo Clássico.
-        if (selected.mode === "training") return false;
+        if (selected.mode === "training" || phaseTransitionLocked) return false;
         const nextPhase = phase === 1 ? 2 : phase === 2 ? 3 : 1;
         if (selected.mode === "original" && campaign) {
             const runtime = phase === 1 ? window.ONREDMainGame : phase === 2 ? window.ONREDPhase2Game : window.ONREDPhase3Game;
@@ -233,7 +258,10 @@
             saveClassicBest(campaign.score);
             campaign.transitioning = true;
         }
-        if (phase === 1 && window.ONREDMainGame) window.ONREDMainGame.exit();
+        if (phase === 1) {
+            playPhaseOneToTwoCutscene(nextPhase, selected.mode);
+            return true;
+        }
         if (phase === 2 && window.ONREDPhase2Game) window.ONREDPhase2Game.exit();
         if (phase === 3 && window.ONREDPhase3Game) window.ONREDPhase3Game.exit();
         startMode(selected.mode, nextPhase, true);
