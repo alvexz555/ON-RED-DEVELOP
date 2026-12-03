@@ -57,8 +57,8 @@ let revivesUsedThisRun = 0;
 let bossVictoryReachedThisRun = false;
 const endlessProgression = {
     cycle: 1,
-    nextBossTime: 200,
-    baseTriggerTime: 200,
+    nextBossTime: 105,
+    baseTriggerTime: 105,
     cycleTimeInterval: 100
 };
 const bossBaseConfig = window.ONREDBossSystem ? window.ONREDBossSystem.getConfig() : { bossHp: 1000, moveSpeed: 45, ray: { interval: 7 }, pong: { white: { interval: 3.4 }, electric: { interval: 6.8 } } };
