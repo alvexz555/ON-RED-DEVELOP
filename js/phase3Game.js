@@ -9,6 +9,20 @@
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext("2d");
   const keys = new Set();
+  const JOYSTICK_SIDE_KEY = "onRedJoystickSide";
+  let joystickSide = "left";
+  function readJoystickSide() {
+    try { joystickSide = localStorage.getItem(JOYSTICK_SIDE_KEY) === "right" ? "right" : "left"; }
+    catch (_) { joystickSide = "left"; }
+    return joystickSide;
+  }
+  function getActionButtonX() {
+    return joystickSide === "right" ? 28 : state.w - 92;
+  }
+  function getElectricButtonX() {
+    return joystickSide === "right" ? 118 : state.w - 118;
+  }
+  readJoystickSide();
   const T = {
     playerSpeed: 250, playerRadius: 11, maxHP: 50, maxLives: 8, bossAtSeconds: 105,
     teleportCooldown: 5, teleportMinDistance: 150,
@@ -707,7 +721,7 @@
     ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.font="bold 9px Arial";ctx.fillStyle="#AAB4C3";
     ctx.fillText("RECORDE "+String(state.best).padStart(6,"0"),barX,barY+39);
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
-    const buttonSize=64,buttonMargin=28,tx=state.w-buttonMargin-buttonSize,ty=state.h-buttonMargin-buttonSize;
+    const buttonSize=64,buttonMargin=28,tx=getActionButtonX(),ty=state.h-buttonMargin-buttonSize;
     const charge=1-clamp(state.teleport/T.teleportCooldown,0,1),padding=5,inner=buttonSize-padding*2;
     ctx.fillStyle="#101820";ctx.fillRect(tx,ty,buttonSize,buttonSize);
     ctx.fillStyle=state.teleport<=0?"#168BFF":"#07539C";
@@ -715,13 +729,18 @@
     ctx.strokeStyle=state.teleport<=0?"#FFFFFF":"#168BFF";ctx.lineWidth=3;ctx.strokeRect(tx,ty,buttonSize,buttonSize);
     ctx.fillStyle="#FFFFFF";ctx.font="bold 20px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("↯",tx+buttonSize/2,ty+buttonSize/2);
     ctx.textBaseline="alphabetic";ctx.textAlign="center";ctx.font="bold 9px Arial";ctx.fillText(state.teleport<=0?"TELETRANSPORTE":state.teleport.toFixed(1)+"s",tx+buttonSize/2,ty+buttonSize+13);
-    if(state.joystick){
-      const j=state.joystick,r=48,knobX=j.originX+j.x*r,knobY=j.originY+j.y*r;
-      ctx.beginPath();ctx.arc(j.originX,j.originY,r,0,Math.PI*2);ctx.fillStyle="rgba(180,180,180,.24)";ctx.fill();
-      ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=2;ctx.stroke();
-      ctx.beginPath();ctx.arc(knobX,knobY,19,0,Math.PI*2);ctx.fillStyle="rgba(255,255,255,.88)";ctx.fill();
+    {
+      const j=state.joystick;
+      const baseX=j?j.originX:(joystickSide==="right"?state.w-115:115);
+      const baseY=j?j.originY:state.h-115;
+      const knobX=j?baseX+j.x*55:baseX;
+      const knobY=j?baseY+j.y*55:baseY;
+      ctx.beginPath();ctx.arc(baseX,baseY,55,0,Math.PI*2);
+      ctx.fillStyle="rgba(180,180,180,0.3)";ctx.fill();
+      ctx.beginPath();ctx.arc(knobX,knobY,22,0,Math.PI*2);
+      ctx.fillStyle="#FFFFFF";ctx.fill();
     }
-    if(state.boss){const ax=state.w-118,ay=state.h-74,ready=state.electricCooldown<=0&&state.lives>1;ctx.beginPath();ctx.arc(ax,ay,27,0,Math.PI*2);ctx.fillStyle=ready?"rgba(255,48,64,.9)":"rgba(75,65,75,.85)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#FFFFFF";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ϟ",ax,ay);ctx.textBaseline="alphabetic";ctx.font="bold 9px Arial";ctx.fillText(state.lives<=1?"BLOQUEADO":"RAIO · 1 VIDA",ax,ay+43);}
+    if(state.boss){const ax=getElectricButtonX(),ay=state.h-74,ready=state.electricCooldown<=0&&state.lives>1;ctx.beginPath();ctx.arc(ax,ay,27,0,Math.PI*2);ctx.fillStyle=ready?"rgba(255,48,64,.9)":"rgba(75,65,75,.85)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#FFFFFF";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ϟ",ax,ay);ctx.textBaseline="alphabetic";ctx.font="bold 9px Arial";ctx.fillText(state.lives<=1?"BLOQUEADO":"RAIO · 1 VIDA",ax,ay+43);}
     if(state.mergeMessageTimer>0){ctx.fillStyle="#FF7180";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText(state.mergeMessage||"",state.w/2,state.h-112);}
      if(state.effectMessageTimer>0){ctx.save();ctx.globalAlpha=clamp(state.effectMessageTimer/.35,0,1);ctx.fillStyle="#FFFFFF";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.shadowColor="#58BFFF";ctx.shadowBlur=12;ctx.fillText(state.effectMessage,state.w/2,state.h-136);ctx.restore();}
     if(state.fullHpMerges>0){ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.fillText("MERGES "+state.fullHpMerges+"/3",14,145);}
@@ -777,11 +796,14 @@
     return {x:(e.clientX-rect.left)*scaleX,y:(e.clientY-rect.top)*scaleY};
   }
   canvas.addEventListener("pointerdown",e=>{if(!state.active||state.paused||state.over||state.victory)return;
-    const p=canvasPoint(e),buttonSize=64,buttonMargin=28,bx=state.w-buttonMargin-buttonSize,by=state.h-buttonMargin-buttonSize;
+    const p=canvasPoint(e),buttonSize=64,buttonMargin=28,bx=getActionButtonX(),by=state.h-buttonMargin-buttonSize;
     if(p.x>=bx-10&&p.x<=bx+buttonSize+10&&p.y>=by-10&&p.y<=by+buttonSize+10){e.preventDefault();teleport();return;}
-    if(state.boss&&Math.hypot(p.x-(state.w-118),p.y-(state.h-74))<=34){e.preventDefault();electricStrike();return;}
+    if(state.boss&&Math.hypot(p.x-getElectricButtonX(),p.y-(state.h-74))<=34){e.preventDefault();electricStrike();return;}
     if(e.pointerType==="touch"||e.pointerType==="pen"){
-      state.joyPointer=e.pointerId;state.joystick={x:0,y:0,originX:p.x,originY:p.y};
+      const onSelectedSide=joystickSide==="right"?p.x>=state.w/2:p.x<state.w/2;
+      if(!onSelectedSide)return;
+      const originX=clamp(p.x,55,state.w-55),originY=clamp(p.y,55,state.h-55);
+      state.joyPointer=e.pointerId;state.joystick={x:0,y:0,originX,originY};
       canvas.setPointerCapture?.(e.pointerId);
     }},true);
   canvas.addEventListener("pointermove",e=>{if(state.joyPointer!==e.pointerId||!state.joystick)return;
@@ -789,6 +811,11 @@
     state.joystick.x=clamp(dx/Math.max(48,l),-1,1);state.joystick.y=clamp(dy/Math.max(48,l),-1,1);},true);
   function release(e){if(state.joyPointer===e.pointerId){state.joyPointer=null;state.joystick=null;}}
   canvas.addEventListener("pointerup",release);canvas.addEventListener("pointercancel",release);
+  window.addEventListener("onred:joystick-side-change",()=>{
+    readJoystickSide();
+    state.joystick=null;
+    state.joyPointer=null;
+  });
   function bindPhaseThreeAction(element,action){
     if(!element)return;
     element.addEventListener("click",event=>{
