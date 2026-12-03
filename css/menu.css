@@ -546,3 +546,19 @@ body:has(#mainMenu:not(.hidden)) {
     }
 }
 
+
+
+/* SELETOR DE FASES: todas as fases seguem o mesmo padrão azul */
+#mainMenu .phase-card.phase-available {
+    border-color: rgba(22, 139, 255, 0.38);
+    background: linear-gradient(145deg, rgba(18, 61, 96, 0.42), #0F1724 72%);
+    opacity: 1;
+}
+
+#mainMenu .phase-card.phase-available .phase-status {
+    color: #58BFFF;
+}
+
+#mainMenu .phase-mode-actions {
+    grid-template-columns: minmax(0, 1fr);
+}
