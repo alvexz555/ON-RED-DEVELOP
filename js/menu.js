@@ -138,7 +138,34 @@
         }
         showRuntimeError(event.message || "Erro ao carregar ou executar a fase.");
     });
-    function startMode(mode, phase) {
+    let campaign = null;
+    const CLASSIC_BEST_KEY = "onRedClassicBest";
+    function readClassicBest() {
+        try { return Math.max(0, Math.floor(Number(localStorage.getItem(CLASSIC_BEST_KEY) || 0) || 0)); }
+        catch (_) { return 0; }
+    }
+    function saveClassicBest(totalScore) {
+        if (!campaign || campaign.mode !== "original") return readClassicBest();
+        const score = Math.max(0, Math.floor(Number(totalScore) || 0));
+        const best = Math.max(readClassicBest(), score);
+        campaign.best = best;
+        try { localStorage.setItem(CLASSIC_BEST_KEY, String(best)); } catch (_) {}
+        return best;
+    }
+    function getDisplayScore(localScore) {
+        const local = Math.max(0, Math.floor(Number(localScore) || 0));
+        return campaign && campaign.mode === "original" ? campaign.score + local : local;
+    }
+    function saveRunScore(localScore) { return saveClassicBest(getDisplayScore(localScore)); }
+    function consumeLaunch() {
+        if (!campaign) return false;
+        const isTransition = campaign.transitioning === true;
+        if (!isTransition) campaign.score = 0;
+        campaign.transitioning = false;
+        return isTransition;
+    }
+
+    function startMode(mode, phase, continueCampaign = false) {
         const runtime = phase === 2 ? window.ONREDPhase2Game : phase === 3 ? window.ONREDPhase3Game : null;
         if ((phase === 2 || phase === 3) && (!runtime || typeof runtime.start !== "function")) {
             showRuntimeError("O código da Fase " + phase + " não foi carregado. Atualize a página e tente novamente.");
@@ -150,7 +177,7 @@
             console.error("[ON RED] Runtime da Fase 1 não encontrado.");
             return;
         }
-        window.ONREDGameMode = { mode, phase };
+        if (!continueCampaign || !campaign || campaign.mode !== mode) {\n            campaign = { mode, score: 0, best: readClassicBest(), transitioning: false };\n        }\n        window.ONREDGameMode = { mode, phase, campaign };
         hideMenu();
         try {
             if (phase === 1) window.startONREDGame();
@@ -161,7 +188,7 @@
         }
     }
 
-    function handlePhaseVictory(phase) {
+    function handlePhaseVictory(phase, phaseScore = 0) {
         const selected = window.ONREDGameMode || { mode: "original", phase: 1 };
         const nextPhase = selected.mode === "training"
             ? phase
@@ -225,7 +252,7 @@
         }
         showMenu();
     }
-    window.ONREDModeManager = { handlePhaseVictory, startMode };
+    window.ONREDModeManager = { handlePhaseVictory, startMode, getDisplayScore, saveRunScore, getCampaign: () => campaign ? { ...campaign } : null, consumeLaunch };
     window.ONREDMenu = { initialize, showMenu, hideMenu, refreshRecords };
     initialize();
 })();
