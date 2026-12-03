@@ -290,11 +290,16 @@
             y + 37
         );
 
-        // Recorde da Fase 1, logo abaixo da barra de HP.
+        // Recorde do modo atual: único no Clássico, individual no Treino.
         let bestScore = 0;
         try {
-            bestScore = Number(localStorage.getItem("onRedBestScore") || 0) || 0;
+            const training = window.ONREDGameMode?.mode === "training";
+            const key = training ? "onRedTrainingPhase1Best" : "onRedClassicBest";
+            bestScore = Number(localStorage.getItem(key) || 0) || 0;
         } catch (_) {}
+        if (window.ONREDGameMode?.mode !== "training" && window.ONREDModeManager?.getClassicBest) {
+            bestScore = window.ONREDModeManager.getClassicBest();
+        }
         ctx.textAlign = "left";
         ctx.textBaseline = "alphabetic";
         ctx.font = "bold 9px Arial";
