@@ -77,7 +77,7 @@
     if(window.ONREDSetGameOverTaunt)window.ONREDSetGameOverTaunt();
     if(ui.pauseButton)ui.pauseButton.style.display="none";
     hideScreen(ui.pauseScreen);
-    if(ui.finalScore)ui.finalScore.textContent=String(Math.floor(state.score)).padStart(6,"0");
+    if(ui.finalScore)ui.finalScore.textContent=String(window.ONREDModeManager?window.ONREDModeManager.getDisplayScore(state.score):Math.floor(state.score)).padStart(6,"0");
     if(ui.bestScoreGameOver)ui.bestScoreGameOver.textContent=String(state.best).padStart(6,"0");
     if(ui.reviveButton)ui.reviveButton.hidden=true;
     if(ui.reviveUnavailable)ui.reviveUnavailable.hidden=true;
@@ -333,7 +333,7 @@
   function finishVictory(){
     saveBest();
     if(window.ONREDGameMode?.mode==="original"&&window.ONREDModeManager?.handlePhaseVictory){
-      if(window.ONREDModeManager.handlePhaseVictory(3))return;
+      if(window.ONREDModeManager.handlePhaseVictory(3,state.score))return;
     }
   }
   function damage(amount){
