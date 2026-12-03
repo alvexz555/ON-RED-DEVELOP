@@ -54,16 +54,18 @@
             trainingPhase1: formatScore(readScore(RECORD_KEYS.trainingPhase1)),
             trainingPhase2: formatScore(readScore(RECORD_KEYS.trainingPhase2)),
             originalPhase3: formatScore(readScore(RECORD_KEYS.originalPhase3)),
-            trainingPhase3: formatScore(readScore(RECORD_KEYS.trainingPhase3))
+            trainingPhase3: formatScore(readScore(RECORD_KEYS.trainingPhase3)),
+            classicBest: formatScore(readClassicBest())
         };
-        if (bestScore) bestScore.textContent = scores.originalPhase1;
+        if (bestScore) bestScore.textContent = formatScore(readClassicBest());
         const elements = {
             originalPhase1: $("recordOriginalPhase1"),
             originalPhase2: $("recordOriginalPhase2"),
             trainingPhase1: $("recordTrainingPhase1"),
             trainingPhase2: $("recordTrainingPhase2"),
             originalPhase3: $("recordOriginalPhase3"),
-            trainingPhase3: $("recordTrainingPhase3")
+            trainingPhase3: $("recordTrainingPhase3"),
+            classicBest: $("recordClassicBest")
         };
         Object.keys(elements).forEach(key => {
             if (elements[key]) elements[key].textContent = scores[key];
@@ -138,7 +140,57 @@
         }
         showRuntimeError(event.message || "Erro ao carregar ou executar a fase.");
     });
-    function startMode(mode, phase) {
+    let campaign = null;
+    const heldKeys = new Set();
+    window.addEventListener("keydown", event => heldKeys.add(event.code), true);
+    window.addEventListener("keyup", event => heldKeys.delete(event.code), true);
+    window.addEventListener("blur", () => {
+        heldKeys.clear();
+        if (campaign) campaign.touchVector = null;
+    });
+    document.addEventListener("pointerup", () => {
+        if (campaign) campaign.touchVector = null;
+    }, true);
+    const CLASSIC_BEST_KEY = "onRedClassicBest";
+    function readClassicBest() {
+        try { return Math.max(0, Math.floor(Number(localStorage.getItem(CLASSIC_BEST_KEY) || 0) || 0)); }
+        catch (_) { return 0; }
+    }
+    function saveClassicBest(totalScore) {
+        if (!campaign || campaign.mode !== "original") return readClassicBest();
+        const score = Math.max(0, Math.floor(Number(totalScore) || 0));
+        const best = Math.max(readClassicBest(), score);
+        campaign.best = best;
+        try { localStorage.setItem(CLASSIC_BEST_KEY, String(best)); } catch (_) {}
+        return best;
+    }
+    function getDisplayScore(localScore) {
+        const local = Math.max(0, Math.floor(Number(localScore) || 0));
+        return campaign && campaign.mode === "original" ? campaign.score + local : local;
+    }
+    function saveRunScore(localScore) { return saveClassicBest(getDisplayScore(localScore)); }
+    function getHeldKeys() { return Array.from(heldKeys); }
+    function getHeldVector() {
+        let x = 0, y = 0;
+        heldKeys.forEach(code => {
+            if (code === "ArrowRight" || code === "KeyD") x += 1;
+            if (code === "ArrowLeft" || code === "KeyA") x -= 1;
+            if (code === "ArrowDown" || code === "KeyS") y += 1;
+            if (code === "ArrowUp" || code === "KeyW") y -= 1;
+        });
+        const length = Math.hypot(x, y) || 1;
+        return { x: x / length, y: y / length };
+    }
+    function getTouchVector() { return campaign && campaign.touchVector ? { ...campaign.touchVector } : null; }
+    function consumeLaunch() {
+        if (!campaign) return false;
+        const isTransition = campaign.transitioning === true;
+        if (!isTransition) campaign.score = 0;
+        campaign.transitioning = false;
+        return isTransition;
+    }
+
+    function startMode(mode, phase, continueCampaign = false) {
         const runtime = phase === 2 ? window.ONREDPhase2Game : phase === 3 ? window.ONREDPhase3Game : null;
         if ((phase === 2 || phase === 3) && (!runtime || typeof runtime.start !== "function")) {
             showRuntimeError("O código da Fase " + phase + " não foi carregado. Atualize a página e tente novamente.");
@@ -150,7 +202,10 @@
             console.error("[ON RED] Runtime da Fase 1 não encontrado.");
             return;
         }
-        window.ONREDGameMode = { mode, phase };
+        if (!continueCampaign || !campaign || campaign.mode !== mode) {
+            campaign = { mode, score: 0, best: readClassicBest(), transitioning: false };
+        }
+        window.ONREDGameMode = { mode, phase, campaign };
         hideMenu();
         try {
             if (phase === 1) window.startONREDGame();
@@ -161,15 +216,27 @@
         }
     }
 
-    function handlePhaseVictory(phase) {
+    function handlePhaseVictory(phase, phaseScore = 0) {
         const selected = window.ONREDGameMode || { mode: "original", phase: 1 };
-        const nextPhase = selected.mode === "training"
-            ? phase
-            : (phase === 1 ? 2 : phase === 2 ? 3 : 1);
+        // O Treino continua sendo uma sessão isolada: mantém a tela de vitória
+        // própria da fase e nunca entra no ciclo contínuo do Modo Clássico.
+        if (selected.mode === "training") return false;
+        const nextPhase = phase === 1 ? 2 : phase === 2 ? 3 : 1;
+        if (selected.mode === "original" && campaign) {
+            const runtime = phase === 1 ? window.ONREDMainGame : phase === 2 ? window.ONREDPhase2Game : window.ONREDPhase3Game;
+            const runtimeState = runtime && typeof runtime.getState === "function" ? runtime.getState() : null;
+            const input = runtimeState && (runtimeState.inputVector || runtimeState.joystick);
+            if (input && (input.active || Math.hypot(Number(input.x) || 0, Number(input.y) || 0) > 0.05)) {
+                campaign.touchVector = { x: Number(input.x) || 0, y: Number(input.y) || 0 };
+            }
+            campaign.score += Math.max(0, Math.floor(Number(phaseScore) || 0));
+            saveClassicBest(campaign.score);
+            campaign.transitioning = true;
+        }
         if (phase === 1 && window.ONREDMainGame) window.ONREDMainGame.exit();
         if (phase === 2 && window.ONREDPhase2Game) window.ONREDPhase2Game.exit();
         if (phase === 3 && window.ONREDPhase3Game) window.ONREDPhase3Game.exit();
-        startMode(selected.mode, nextPhase);
+        startMode(selected.mode, nextPhase, true);
         return true;
     }
     function initialize() {
@@ -225,7 +292,7 @@
         }
         showMenu();
     }
-    window.ONREDModeManager = { handlePhaseVictory, startMode };
+    window.ONREDModeManager = { handlePhaseVictory, startMode, getDisplayScore, saveRunScore, getCampaign: () => campaign ? { ...campaign } : null, consumeLaunch, getHeldKeys, getHeldVector, getTouchVector };
     window.ONREDMenu = { initialize, showMenu, hideMenu, refreshRecords };
     initialize();
 })();

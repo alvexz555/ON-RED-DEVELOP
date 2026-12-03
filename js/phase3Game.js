@@ -74,10 +74,11 @@
     if(state.gameOverShown)return;
     state.gameOverShown=true;
     saveBest();
+    if(window.ONREDModeManager)window.ONREDModeManager.saveRunScore(state.score);
     if(window.ONREDSetGameOverTaunt)window.ONREDSetGameOverTaunt();
     if(ui.pauseButton)ui.pauseButton.style.display="none";
     hideScreen(ui.pauseScreen);
-    if(ui.finalScore)ui.finalScore.textContent=String(Math.floor(state.score)).padStart(6,"0");
+    if(ui.finalScore)ui.finalScore.textContent=String(window.ONREDModeManager?window.ONREDModeManager.getDisplayScore(state.score):Math.floor(state.score)).padStart(6,"0");
     if(ui.bestScoreGameOver)ui.bestScoreGameOver.textContent=String(state.best).padStart(6,"0");
     if(ui.reviveButton)ui.reviveButton.hidden=true;
     if(ui.reviveUnavailable)ui.reviveUnavailable.hidden=true;
@@ -333,7 +334,7 @@
   function finishVictory(){
     saveBest();
     if(window.ONREDGameMode?.mode==="original"&&window.ONREDModeManager?.handlePhaseVictory){
-      if(window.ONREDModeManager.handlePhaseVictory(3))return;
+      if(window.ONREDModeManager.handlePhaseVictory(3,state.score))return;
     }
   }
   function damage(amount){
@@ -364,6 +365,13 @@
   }
   function update(dt){
     if(state.paused||state.over||state.victory)return;
+    if(window.ONREDModeManager?.getHeldKeys){
+      keys.clear();
+      window.ONREDModeManager.getHeldKeys().forEach(code=>keys.add(code));
+    }
+    const carriedTouch=window.ONREDModeManager?.getTouchVector?window.ONREDModeManager.getTouchVector():null;
+    if(!state.joystick&&carriedTouch)state.joystick={x:carriedTouch.x,y:carriedTouch.y,carried:true};
+    else if(state.joystick?.carried&&!carriedTouch)state.joystick=null;
     state.time+=dt;state.score+=dt*100;
     state.teleport=Math.max(0,state.teleport-dt);
     state.invuln=Math.max(0,state.invuln-dt);
@@ -670,7 +678,7 @@
     }
     ctx.beginPath();ctx.arc(state.x,state.y,getPlayerRadius(),0,Math.PI*2);ctx.fillStyle="#FFFFFF";ctx.shadowColor="#FFFFFF";ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
     for(const p of state.particles){ctx.globalAlpha=clamp(p.t/.35,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);}ctx.globalAlpha=1;
-    ctx.fillStyle="#FFF";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(String(Math.floor(state.score)).padStart(6,"0"),state.w/2,48);
+    ctx.fillStyle="#FFF";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(String(window.ONREDModeManager?window.ONREDModeManager.getDisplayScore(state.score):Math.floor(state.score)).padStart(6,"0"),state.w/2,48);
     // HUD de vida e HP alinhado ao padrão visual da Fase 2.
     const hudX=22,hudY=64,lifeRadius=7,lifeSpacing=23;
     for(let i=0;i<T.maxLives;i++){
@@ -722,6 +730,7 @@
   }
   function frame(ts){if(!state.active)return;const dt=state.last?Math.min((ts-state.last)/1000,.04):0;state.last=ts;update(dt);if(state.victory&&state.bossExplosion>0)state.bossExplosion=Math.max(0,state.bossExplosion-dt);draw();if(!state.paused&&!state.over&&(!state.victory||state.bossExplosion>0))requestAnimationFrame(frame);}
   function launch(){
+    if(window.ONREDModeManager)window.ONREDModeManager.consumeLaunch();
     const needsLoop=!state.active||state.paused||state.over||state.victory;
     resize();
     const mode=window.ONREDGameMode?.mode==="training"?"training":"original";

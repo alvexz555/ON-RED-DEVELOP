@@ -964,6 +964,7 @@ function triggerGameOver() {
     resetJoystick();
 
     const finalScore = Math.floor(scoreState.value);
+    if (window.ONREDModeManager) window.ONREDModeManager.saveRunScore(finalScore);
 
     const isRecord = saveBestScore(finalScore);
 
@@ -998,7 +999,7 @@ function triggerVictory() {
         : 5000;
     const finalScore = Math.floor(scoreState.value + bonus);
 
-    if (window.ONREDModeManager && window.ONREDModeManager.handlePhaseVictory(1)) return;
+    if (window.ONREDModeManager && window.ONREDModeManager.handlePhaseVictory(1, finalScore)) return;
 
     scoreState.value = finalScore;
 
@@ -1109,8 +1110,11 @@ const keyboard = window.ONREDKeyboardController
     : { x: 0, y: 0 };
 
 // Combina os dois controles.
-let moveX = joystick.x + keyboard.x;
-let moveY = joystick.y + keyboard.y;
+const carriedTouch = window.ONREDModeManager && window.ONREDModeManager.getTouchVector
+    ? window.ONREDModeManager.getTouchVector()
+    : null;
+let moveX = (joystick.active ? joystick.x : (carriedTouch ? carriedTouch.x : 0)) + keyboard.x;
+let moveY = (joystick.active ? joystick.y : (carriedTouch ? carriedTouch.y : 0)) + keyboard.y;
 
 // Normaliza para impedir velocidade excessiva.
 const movementMagnitude = Math.hypot(moveX, moveY);
@@ -1584,7 +1588,7 @@ function drawScore() {
         ctx.font = "bold 18px Arial";
 
         ctx.fillText(
-            formatScore(scoreState.value),
+            formatScore(window.ONREDModeManager ? window.ONREDModeManager.getDisplayScore(scoreState.value) : scoreState.value),
             getWorld().width / 2,
             18
         );
@@ -1816,6 +1820,7 @@ function resetGame() {
 window.startONREDGame = function () {
 
     if (gameStarted) return;
+    if (window.ONREDModeManager) window.ONREDModeManager.consumeLaunch();
     const mode = window.ONREDGameMode && window.ONREDGameMode.mode === "training" ? "training" : "original";
     scoreState.storageKey = mode === "training" ? "onRedTrainingPhase1Best" : "onRedOriginalPhase1Best";
     loadBestScore();
@@ -1842,7 +1847,7 @@ window.startONREDGame = function () {
     }
 };
 
-window.ONREDMainGame = { exit: returnToMainMenu };
+window.ONREDMainGame = { exit: returnToMainMenu, getState: () => ({ score: scoreState.value, x: player.x, y: player.y, joystick: { x: joystick.x, y: joystick.y, active: joystick.active } }) };
 
 // Compatibilidade com menu.js que dispara o evento onred:start.
 document.addEventListener("onred:start", function () {
@@ -1889,6 +1894,7 @@ function reviveONREDGame() {
 
 function restartONREDGame() {
 
+    if (window.ONREDModeManager) window.ONREDModeManager.consumeLaunch();
     if (!gameStarted && gameState !== GAME_STATE.GAME_OVER && gameState !== GAME_STATE.VICTORY && gameState !== GAME_STATE.PAUSED) return;
 
     gameStarted = true;

@@ -308,11 +308,12 @@
     state.gameOverShown = true;
     resetJoystick();
     saveBestScore();
+    if (window.ONREDModeManager) window.ONREDModeManager.saveRunScore(state.score);
     if (window.ONREDSetGameOverTaunt) window.ONREDSetGameOverTaunt();
     updateReviveOffer();
     if (ui.pauseButton) ui.pauseButton.style.display = "none";
     hideScreen(ui.pauseScreen);
-    if (ui.finalScore) ui.finalScore.textContent = String(Math.floor(state.score)).padStart(6, "0");
+    if (ui.finalScore) ui.finalScore.textContent = String(window.ONREDModeManager ? window.ONREDModeManager.getDisplayScore(state.score) : Math.floor(state.score)).padStart(6, "0");
     if (ui.bestScoreGameOver) ui.bestScoreGameOver.textContent = String(state.best).padStart(6, "0");
     showScreen(ui.gameOverScreen);
     if (window.ONREDAudio) {
@@ -329,10 +330,10 @@
     if (state.victoryShown) return;
     state.victoryShown = true;
     saveBestScore();
-    if (window.ONREDModeManager && window.ONREDModeManager.handlePhaseVictory(2)) return;
+    if (window.ONREDModeManager && window.ONREDModeManager.handlePhaseVictory(2, state.score)) return;
     if (ui.pauseButton) ui.pauseButton.style.display = "none";
     hideScreen(ui.pauseScreen);
-    if (ui.victoryFinalScore) ui.victoryFinalScore.textContent = String(Math.floor(state.score)).padStart(6, "0");
+    if (ui.victoryFinalScore) ui.victoryFinalScore.textContent = String(window.ONREDModeManager ? window.ONREDModeManager.getDisplayScore(state.score) : Math.floor(state.score)).padStart(6, "0");
     if (ui.victoryBestScore) ui.victoryBestScore.textContent = String(state.best).padStart(6, "0");
     const label = ui.victoryScreen?.querySelector(".game-over-label");
     const title = ui.victoryScreen?.querySelector(".victory-title");
@@ -1104,6 +1105,16 @@
 
   function update(dt) {
     if (!state.active || state.paused || state.over || state.victory) return;
+    if (window.ONREDModeManager && window.ONREDModeManager.getHeldKeys) {
+      keys.clear();
+      window.ONREDModeManager.getHeldKeys().forEach(code => keys.add(code));
+    }
+    const carriedTouch = window.ONREDModeManager && window.ONREDModeManager.getTouchVector
+      ? window.ONREDModeManager.getTouchVector() : null;
+    if (!joystick.active) {
+      joystick.x = carriedTouch ? carriedTouch.x : 0;
+      joystick.y = carriedTouch ? carriedTouch.y : 0;
+    }
     state.time += dt;
     state.score += dt * 100;
     state.invuln = Math.max(0, state.invuln - dt);
@@ -1762,7 +1773,7 @@
     ctx.font = "bold 18px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText(String(Math.floor(state.score)).padStart(6, "0"), w / 2, 18);
+    ctx.fillText(String(window.ONREDModeManager ? window.ONREDModeManager.getDisplayScore(state.score) : Math.floor(state.score)).padStart(6, "0"), w / 2, 18);
 
     // PREPARAÇÃO PARA O BOSS: mesma mecânica progressiva da Fase 1.
     // Surge aos 5.000 pontos, pisca a partir dos 7.000 e some quando o Boss chega.
@@ -1866,6 +1877,7 @@
   }
 
   function launch() {
+    if (window.ONREDModeManager) window.ONREDModeManager.consumeLaunch();
     const startLoop = !state.active;
     syncCanvasForPhaseTwo();
     reset();
@@ -2006,6 +2018,7 @@
     exit,
     getState: () => ({
       ...state,
+      inputVector: { x: joystick.x, y: joystick.y, active: joystick.active },
       saws: state.saws.length,
       revivesUsed: state.revivesUsed,
       bossDefeated: state.bossDefeated,
