@@ -54,16 +54,18 @@
             trainingPhase1: formatScore(readScore(RECORD_KEYS.trainingPhase1)),
             trainingPhase2: formatScore(readScore(RECORD_KEYS.trainingPhase2)),
             originalPhase3: formatScore(readScore(RECORD_KEYS.originalPhase3)),
-            trainingPhase3: formatScore(readScore(RECORD_KEYS.trainingPhase3))
+            trainingPhase3: formatScore(readScore(RECORD_KEYS.trainingPhase3)),
+            classicBest: formatScore(readClassicBest())
         };
-        if (bestScore) bestScore.textContent = scores.originalPhase1;
+        if (bestScore) bestScore.textContent = formatScore(readClassicBest());
         const elements = {
             originalPhase1: $("recordOriginalPhase1"),
             originalPhase2: $("recordOriginalPhase2"),
             trainingPhase1: $("recordTrainingPhase1"),
             trainingPhase2: $("recordTrainingPhase2"),
             originalPhase3: $("recordOriginalPhase3"),
-            trainingPhase3: $("recordTrainingPhase3")
+            trainingPhase3: $("recordTrainingPhase3"),
+            classicBest: $("recordClassicBest")
         };
         Object.keys(elements).forEach(key => {
             if (elements[key]) elements[key].textContent = scores[key];
