@@ -1269,6 +1269,9 @@ player.y += moveY * player.speed * controlMultiplier * effectSpeedMultiplier * d
             }
         });
     }
+
+    // Atualiza o recorde do Treino durante a partida, incluindo bônus de MERGE.
+    saveBestScore(Math.floor(scoreState.value));
 }
 
 // ==========================================
