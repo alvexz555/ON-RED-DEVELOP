@@ -10,11 +10,8 @@
     const container = $("mainMenu");
     const bestScore = $("bestScore");
     const RECORD_KEYS = {
-        originalPhase1: "onRedOriginalPhase1Best",
-        originalPhase2: "onRedOriginalPhase2Best",
         trainingPhase1: "onRedTrainingPhase1Best",
         trainingPhase2: "onRedTrainingPhase2Best",
-        originalPhase3: "onRedOriginalPhase3Best",
         trainingPhase3: "onRedTrainingPhase3Best"
     };
     const volumeSlider = $("volumeSlider");
@@ -33,13 +30,12 @@
         }
     }
     function migrateLegacyRecord() {
-        // O recorde antigo era global. Preserva-o como recorde do modo
-        // Original da Fase 1, sem sobrescrever um recorde já existente.
+        // Migra o recorde global legado para o único recorde do Modo Clássico.
         try {
             const legacy = Number(localStorage.getItem("onRedBestScore") || 0);
-            const current = Number(localStorage.getItem(RECORD_KEYS.originalPhase1) || 0);
+            const current = Number(localStorage.getItem("onRedClassicBest") || 0);
             if (Number.isFinite(legacy) && legacy > current && legacy > 0) {
-                localStorage.setItem(RECORD_KEYS.originalPhase1, String(Math.floor(legacy)));
+                localStorage.setItem("onRedClassicBest", String(Math.floor(legacy)));
             }
         } catch (error) {
             console.warn("[ON RED] Não foi possível migrar o recorde antigo.", error);
@@ -49,21 +45,15 @@
     function refreshRecords() {
         migrateLegacyRecord();
         const scores = {
-            originalPhase1: formatScore(readScore(RECORD_KEYS.originalPhase1)),
-            originalPhase2: formatScore(readScore(RECORD_KEYS.originalPhase2)),
             trainingPhase1: formatScore(readScore(RECORD_KEYS.trainingPhase1)),
             trainingPhase2: formatScore(readScore(RECORD_KEYS.trainingPhase2)),
-            originalPhase3: formatScore(readScore(RECORD_KEYS.originalPhase3)),
             trainingPhase3: formatScore(readScore(RECORD_KEYS.trainingPhase3)),
             classicBest: formatScore(readClassicBest())
         };
         if (bestScore) bestScore.textContent = formatScore(readClassicBest());
         const elements = {
-            originalPhase1: $("recordOriginalPhase1"),
-            originalPhase2: $("recordOriginalPhase2"),
             trainingPhase1: $("recordTrainingPhase1"),
             trainingPhase2: $("recordTrainingPhase2"),
-            originalPhase3: $("recordOriginalPhase3"),
             trainingPhase3: $("recordTrainingPhase3"),
             classicBest: $("recordClassicBest")
         };
