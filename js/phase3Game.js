@@ -74,6 +74,7 @@
     if(state.gameOverShown)return;
     state.gameOverShown=true;
     saveBest();
+    if(window.ONREDModeManager)window.ONREDModeManager.saveRunScore(state.score);
     if(window.ONREDSetGameOverTaunt)window.ONREDSetGameOverTaunt();
     if(ui.pauseButton)ui.pauseButton.style.display="none";
     hideScreen(ui.pauseScreen);
@@ -670,7 +671,7 @@
     }
     ctx.beginPath();ctx.arc(state.x,state.y,getPlayerRadius(),0,Math.PI*2);ctx.fillStyle="#FFFFFF";ctx.shadowColor="#FFFFFF";ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
     for(const p of state.particles){ctx.globalAlpha=clamp(p.t/.35,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);}ctx.globalAlpha=1;
-    ctx.fillStyle="#FFF";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(String(Math.floor(state.score)).padStart(6,"0"),state.w/2,48);
+    ctx.fillStyle="#FFF";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(String(window.ONREDModeManager?window.ONREDModeManager.getDisplayScore(state.score):Math.floor(state.score)).padStart(6,"0"),state.w/2,48);
     // HUD de vida e HP alinhado ao padrão visual da Fase 2.
     const hudX=22,hudY=64,lifeRadius=7,lifeSpacing=23;
     for(let i=0;i<T.maxLives;i++){
@@ -722,6 +723,7 @@
   }
   function frame(ts){if(!state.active)return;const dt=state.last?Math.min((ts-state.last)/1000,.04):0;state.last=ts;update(dt);if(state.victory&&state.bossExplosion>0)state.bossExplosion=Math.max(0,state.bossExplosion-dt);draw();if(!state.paused&&!state.over&&(!state.victory||state.bossExplosion>0))requestAnimationFrame(frame);}
   function launch(){
+    if(window.ONREDModeManager)window.ONREDModeManager.consumeLaunch();
     const needsLoop=!state.active||state.paused||state.over||state.victory;
     resize();
     const mode=window.ONREDGameMode?.mode==="training"?"training":"original";
