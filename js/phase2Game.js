@@ -308,6 +308,7 @@
     state.gameOverShown = true;
     resetJoystick();
     saveBestScore();
+    if (window.ONREDModeManager) window.ONREDModeManager.saveRunScore(state.score);
     if (window.ONREDSetGameOverTaunt) window.ONREDSetGameOverTaunt();
     updateReviveOffer();
     if (ui.pauseButton) ui.pauseButton.style.display = "none";
@@ -332,7 +333,7 @@
     if (window.ONREDModeManager && window.ONREDModeManager.handlePhaseVictory(2, state.score)) return;
     if (ui.pauseButton) ui.pauseButton.style.display = "none";
     hideScreen(ui.pauseScreen);
-    if (ui.victoryFinalScore) ui.victoryFinalScore.textContent = String(Math.floor(state.score)).padStart(6, "0");
+    if (ui.victoryFinalScore) ui.victoryFinalScore.textContent = String(window.ONREDModeManager ? window.ONREDModeManager.getDisplayScore(state.score) : Math.floor(state.score)).padStart(6, "0");
     if (ui.victoryBestScore) ui.victoryBestScore.textContent = String(state.best).padStart(6, "0");
     const label = ui.victoryScreen?.querySelector(".game-over-label");
     const title = ui.victoryScreen?.querySelector(".victory-title");
@@ -1762,7 +1763,7 @@
     ctx.font = "bold 18px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText(String(Math.floor(state.score)).padStart(6, "0"), w / 2, 18);
+    ctx.fillText(String(window.ONREDModeManager ? window.ONREDModeManager.getDisplayScore(state.score) : Math.floor(state.score)).padStart(6, "0"), w / 2, 18);
 
     // PREPARAÇÃO PARA O BOSS: mesma mecânica progressiva da Fase 1.
     // Surge aos 5.000 pontos, pisca a partir dos 7.000 e some quando o Boss chega.
@@ -1866,6 +1867,7 @@
   }
 
   function launch() {
+    if (window.ONREDModeManager) window.ONREDModeManager.consumeLaunch();
     const startLoop = !state.active;
     syncCanvasForPhaseTwo();
     reset();
