@@ -1248,3 +1248,10 @@ button {
   87%{opacity:1;left:10%;transform:translate(57vw,0) scale(.82);filter:blur(0)}
   92%,100%{opacity:1;left:10%;transform:translate(57vw,0) scale(1)}
 }
+
+
+/* SUCTION CUTSCENE · remove thin outlined rings, keep the vortex flow */
+.phase-suction-transition .suction-zone-ring{
+  border:0 !important;
+  box-shadow:none !important;
+}
