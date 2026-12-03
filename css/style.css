@@ -767,6 +767,23 @@ button {
     opacity: 1;
     animation: transitionSceneIn .45s ease-out both;
 }
+
+.phase-transition.is-active .transition-energy-field { animation: energyFieldBuild 6.4s ease-in-out both; }
+.phase-transition.is-active .transition-orb-wrap { animation: orbDash 6.4s cubic-bezier(.2,.7,.18,1) both; }
+.phase-transition.is-active .transition-orb { animation: orbOverload 6.4s ease-in-out both; }
+.phase-transition.is-active .transition-orb-core { animation: orbCore 6.4s ease-in-out both; }
+.phase-transition.is-active .transition-ring-one { animation: ringPulse 1.45s .5s ease-out infinite; }
+.phase-transition.is-active .transition-ring-two { animation: ringPulse 1.45s 1.15s ease-out infinite; }
+.phase-transition.is-active .transition-dash-trail { animation: dashTrail .8s 5.45s ease-out both; }
+.phase-transition.is-active .transition-lightning { animation: lightningStrike .72s ease-out infinite; }
+.phase-transition.is-active .transition-lightning-one { --bolt-angle: -58deg; animation-delay: 4.15s; }
+.phase-transition.is-active .transition-lightning-two { --bolt-angle: -25deg; animation-delay: 4.35s; }
+.phase-transition.is-active .transition-lightning-three { --bolt-angle: 18deg; animation-delay: 4.05s; }
+.phase-transition.is-active .transition-lightning-four { --bolt-angle: 52deg; animation-delay: 4.45s; }
+.phase-transition.is-active .transition-lightning-five { --bolt-angle: 88deg; animation-delay: 4.25s; }
+.phase-transition.is-active .transition-copy { animation: transitionCopyIn .7s 4.65s ease-out forwards; }
+.phase-transition.is-active .transition-flash { animation: transitionFlash .5s 5.35s ease-out both; }
+
 .phase-transition.is-revealing {
     animation: transitionSceneOut .9s ease-in both;
 }
@@ -786,7 +803,6 @@ button {
     transform: translate(-50%, -50%) scale(.45);
     background: repeating-conic-gradient(from 0deg, transparent 0 7deg, rgba(255,48,48,.22) 8deg 9deg, transparent 10deg 17deg);
     filter: blur(1.5px);
-    animation: energyFieldBuild 6.4s ease-in-out both;
 }
 .transition-orb-wrap {
     position: absolute;
@@ -795,7 +811,6 @@ button {
     width: clamp(82px, 22vw, 132px);
     aspect-ratio: 1;
     transform: translate(-50%, -50%);
-    animation: orbDash 6.4s cubic-bezier(.2,.7,.18,1) both;
 }
 .transition-orb {
     position: absolute;
@@ -803,7 +818,6 @@ button {
     border-radius: 50%;
     background: radial-gradient(circle at 34% 28%, #ffb0b0 0 5%, #f0444e 22%, #a90c20 68%, #39030d 100%);
     box-shadow: 0 0 22px rgba(255,45,57,.62), 0 0 62px rgba(255,30,48,.34), inset -10px -12px 20px rgba(0,0,0,.35);
-    animation: orbOverload 6.4s ease-in-out both;
 }
 .transition-orb-core {
     position: absolute;
@@ -811,7 +825,6 @@ button {
     border-radius: 50%;
     background: rgba(255,255,255,.18);
     filter: blur(8px);
-    animation: orbCore 6.4s ease-in-out both;
 }
 .transition-ring {
     position: absolute;
@@ -820,8 +833,6 @@ button {
     border-radius: 50%;
     opacity: 0;
 }
-.transition-ring-one { animation: ringPulse 1.45s .5s ease-out infinite; }
-.transition-ring-two { animation: ringPulse 1.45s 1.15s ease-out infinite; }
 .transition-dash-trail {
     position: absolute;
     top: 43%;
@@ -833,7 +844,6 @@ button {
     filter: blur(5px);
     box-shadow: 0 0 22px #168bff;
     opacity: 0;
-    animation: dashTrail .8s 5.45s ease-out both;
 }
 .transition-lightning {
     position: absolute;
@@ -846,13 +856,7 @@ button {
     background: linear-gradient(to bottom, #fff 0%, #76d5ff 38%, rgba(30,137,255,0) 100%);
     filter: drop-shadow(0 0 5px #36aaff) drop-shadow(0 0 12px #168bff);
     clip-path: polygon(45% 0,100% 0,58% 38%,90% 38%,18% 100%,38% 48%,8% 48%);
-    animation: lightningStrike .72s ease-out infinite;
 }
-.transition-lightning-one { --bolt-angle: -58deg; animation-delay: 4.15s; }
-.transition-lightning-two { --bolt-angle: -25deg; animation-delay: 4.35s; }
-.transition-lightning-three { --bolt-angle: 18deg; animation-delay: 4.05s; }
-.transition-lightning-four { --bolt-angle: 52deg; animation-delay: 4.45s; }
-.transition-lightning-five { --bolt-angle: 88deg; animation-delay: 4.25s; }
 .transition-copy {
     position: absolute;
     left: 16px;
@@ -865,7 +869,6 @@ button {
     text-align: center;
     opacity: 0;
     transform: translateY(14px);
-    animation: transitionCopyIn .7s 4.65s ease-out forwards;
 }
 .transition-kicker {
     color: #58bfff;
@@ -892,7 +895,6 @@ button {
     inset: 0;
     background: #eaf8ff;
     opacity: 0;
-    animation: transitionFlash .5s 5.35s ease-out both;
 }
 @keyframes transitionSceneIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes transitionSceneOut { from { opacity: 1; } to { opacity: 0; } }
