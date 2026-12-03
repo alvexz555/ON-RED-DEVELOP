@@ -247,8 +247,10 @@
     updateButtonPosition();
     for (let i = 0; i < TUNING.initialSaws; i++) spawnSaw();
     try {
-      const mode = window.ONREDGameMode && window.ONREDGameMode.mode === "training" ? "training" : "original";
-      state.best = Number(localStorage.getItem(mode === "training" ? "onRedTrainingPhase2Best" : "onRedOriginalPhase2Best") || 0) || 0;
+      const training = window.ONREDGameMode?.mode === "training";
+      state.best = training
+        ? (Number(localStorage.getItem("onRedTrainingPhase2Best") || 0) || 0)
+        : (window.ONREDModeManager?.getClassicBest?.() || 0);
     } catch (_) {
       state.best = 0;
     }
@@ -279,11 +281,11 @@
   }
 
   function saveBestScore() {
+    if (window.ONREDGameMode?.mode !== "training") return;
     const score = Math.floor(state.score);
     if (score <= state.best) return;
     state.best = score;
-    const mode = window.ONREDGameMode && window.ONREDGameMode.mode === "training" ? "training" : "original";
-    try { localStorage.setItem(mode === "training" ? "onRedTrainingPhase2Best" : "onRedOriginalPhase2Best", String(score)); } catch (_) {}
+    try { localStorage.setItem("onRedTrainingPhase2Best", String(score)); } catch (_) {}
   }
 
   function updateReviveOffer() {
