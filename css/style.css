@@ -1300,3 +1300,26 @@ button {
   55%{opacity:.78;transform:translate(-50%,-50%) scale(1.38)}
   100%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}
 }
+
+
+/* SUCTION CUTSCENE · charge only after the ball has fully exited the vortex */
+.phase-suction-transition.is-active .suction-transition-ball{
+  animation:suctionBallChargeAfterExit 8.1s cubic-bezier(.18,.72,.2,1) both;
+}
+@keyframes suctionBallChargeAfterExit{
+  0%,12%{opacity:0;left:10%;top:43%;transform:translate(0,0) scale(1);filter:none}
+  16%{opacity:1;left:10%;top:43%;transform:translate(0,0) scale(1);filter:none}
+  34%{opacity:1;left:10%;top:43%;transform:translate(8vw,0) scale(.98);filter:none}
+  48%{opacity:1;left:10%;top:42%;transform:translate(21vw,-1vh) scale(.9) rotate(80deg);filter:none}
+  57%{opacity:1;left:10%;top:44%;transform:translate(31vw,1vh) scale(.72,.86) rotate(210deg);filter:blur(.4px)}
+  64%{opacity:.9;left:10%;top:43%;transform:translate(38vw,0) scale(.28,.62) rotate(420deg);filter:blur(1.4px)}
+  68%,78%{opacity:0;left:10%;top:43%;transform:translate(40vw,0) scale(.02);filter:blur(4px)}
+  84%{opacity:0;left:10%;top:43%;transform:translate(40vw,0) scale(.02);filter:blur(3px)}
+  87%{opacity:1;left:10%;top:43%;transform:translate(57vw,0) scale(.82);filter:none;background:radial-gradient(circle at 32% 27%,#fff 0 18%,#edf2f7 62%,#aab5c2 100%);box-shadow:0 0 14px rgba(255,255,255,.55),inset -4px -5px 8px rgba(40,55,70,.16)}
+  90%{opacity:1;left:10%;top:43%;transform:translate(57vw,0) scale(1);filter:none;background:radial-gradient(circle at 32% 27%,#fff 0 18%,#edf2f7 62%,#aab5c2 100%);box-shadow:0 0 14px rgba(255,255,255,.55),inset -4px -5px 8px rgba(40,55,70,.16)}
+  93%{opacity:1;left:10%;top:43%;transform:translate(57vw,0) scale(1.12);filter:drop-shadow(0 0 8px rgba(75,180,255,.95));background:radial-gradient(circle at 32% 27%,#fff 0 12%,#a9eaff 34%,#168bff 72%,#07509b 100%);box-shadow:0 0 18px 8px rgba(85,190,255,1),0 0 42px 20px rgba(22,139,255,.85),inset 0 0 12px #fff}
+  95%{opacity:0;left:10%;top:43%;transform:translate(57vw,0) scale(1.7);filter:blur(5px)}
+  96%{opacity:0;left:calc(50% - 21px);top:62%;transform:translate(0,0) scale(.2);filter:blur(3px)}
+  97%{opacity:1;left:calc(50% - 21px);top:62%;transform:translate(0,0) scale(1.18);filter:none;background:radial-gradient(circle at 32% 27%,#fff 0 12%,#a9eaff 34%,#168bff 72%,#07509b 100%);box-shadow:0 0 18px 8px rgba(85,190,255,1),0 0 42px 20px rgba(22,139,255,.9),inset 0 0 12px #fff}
+  100%{opacity:1;left:calc(50% - 21px);top:62%;transform:translate(0,0) scale(1);filter:none;background:radial-gradient(circle at 32% 27%,#fff 0 12%,#a9eaff 34%,#168bff 72%,#07509b 100%);box-shadow:0 0 14px 6px rgba(85,190,255,.95),0 0 34px 16px rgba(22,139,255,.8),inset 0 0 10px #fff}
+}
