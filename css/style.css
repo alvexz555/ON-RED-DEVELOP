@@ -1164,3 +1164,87 @@ button {
   87%{opacity:1;left:50%;transform:translate(38vw,0) scale(.82);filter:blur(0)}
   92%,100%{opacity:1;left:50%;transform:translate(38vw,0) scale(1)}
 }
+
+
+/* SUCTION CUTSCENE · richer vortex flow and centered exit */
+.suction-zone::before,
+.suction-zone::after{
+  border:0;
+  background:
+    conic-gradient(from 12deg,
+      transparent 0deg 28deg,
+      rgba(100,190,255,.04) 38deg,
+      rgba(105,199,255,.72) 58deg,
+      rgba(30,112,184,.12) 82deg,
+      transparent 105deg 158deg,
+      rgba(150,220,255,.5) 184deg,
+      rgba(30,115,190,.08) 210deg,
+      transparent 238deg 292deg,
+      rgba(70,165,230,.42) 318deg,
+      transparent 344deg);
+  -webkit-mask:radial-gradient(ellipse,transparent 0 31%,#000 39% 58%,transparent 72%);
+  mask:radial-gradient(ellipse,transparent 0 31%,#000 39% 58%,transparent 72%);
+  filter:blur(1.2px);
+  box-shadow:none;
+}
+.suction-zone::before{
+  inset:5% 10%;
+  transform:rotate(-18deg) scaleY(.48);
+}
+.suction-zone::after{
+  inset:14% 2%;
+  transform:rotate(42deg) scaleY(.34);
+  opacity:.72;
+  filter:blur(2.2px);
+}
+.phase-suction-transition.is-active .suction-zone::before{
+  animation:suctionFlowOne 3.1s linear infinite;
+}
+.phase-suction-transition.is-active .suction-zone::after{
+  animation:suctionFlowTwo 4.4s linear infinite;
+}
+.phase-suction-transition.is-active .suction-zone-ring-one{
+  animation:suctionRingCollapseOne 8.1s linear both;
+}
+.phase-suction-transition.is-active .suction-zone-ring-two{
+  animation:suctionRingCollapseTwo 8.1s linear both;
+}
+.phase-suction-transition.is-active .suction-transition-ball{
+  animation:suctionBallExitCentered 8.1s cubic-bezier(.18,.72,.2,1) both;
+}
+@keyframes suctionFlowOne{
+  0%{transform:rotate(-18deg) scaleY(.48)}
+  100%{transform:rotate(342deg) scaleY(.48)}
+}
+@keyframes suctionFlowTwo{
+  0%{transform:rotate(42deg) scaleY(.34)}
+  100%{transform:rotate(-318deg) scaleY(.34)}
+}
+@keyframes suctionRingCollapseOne{
+  0%{opacity:0;transform:rotate(-22deg) scaleY(.42)}
+  25%{opacity:.65}
+  48%,68%{opacity:1}
+  78%{opacity:.7}
+  86%{opacity:.18}
+  92%,100%{opacity:0;transform:rotate(338deg) scaleY(.02)}
+}
+@keyframes suctionRingCollapseTwo{
+  0%{opacity:0;transform:rotate(58deg) scaleY(.52)}
+  25%{opacity:.5}
+  48%,68%{opacity:.82}
+  78%{opacity:.58}
+  86%{opacity:.12}
+  92%,100%{opacity:0;transform:rotate(-302deg) scaleY(.02)}
+}
+@keyframes suctionBallExitCentered{
+  0%,12%{opacity:0;left:10%;transform:translate(0,0) scale(1)}
+  16%{opacity:1;left:10%;transform:translate(0,0) scale(1)}
+  34%{opacity:1;left:10%;transform:translate(8vw,0) scale(.98)}
+  48%{opacity:1;left:10%;transform:translate(21vw,-1vh) scale(.9) rotate(80deg)}
+  57%{opacity:1;left:10%;transform:translate(31vw,1vh) scale(.72,.86) rotate(210deg);filter:blur(.4px)}
+  64%{opacity:.9;left:10%;transform:translate(38vw,0) scale(.28,.62) rotate(420deg);filter:blur(1.4px)}
+  68%,78%{opacity:0;left:10%;transform:translate(40vw,0) scale(.02);filter:blur(4px)}
+  84%{opacity:0;left:10%;transform:translate(40vw,0) scale(.02);filter:blur(3px)}
+  87%{opacity:1;left:10%;transform:translate(57vw,0) scale(.82);filter:blur(0)}
+  92%,100%{opacity:1;left:10%;transform:translate(57vw,0) scale(1)}
+}
