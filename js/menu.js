@@ -292,7 +292,7 @@
         }
         showMenu();
     }
-    window.ONREDModeManager = { handlePhaseVictory, startMode, getDisplayScore, saveRunScore, getCampaign: () => campaign ? { ...campaign } : null, consumeLaunch, getHeldKeys, getHeldVector, getTouchVector };
+    window.ONREDModeManager = { handlePhaseVictory, startMode, getDisplayScore, saveRunScore, getClassicBest: readClassicBest, getCampaign: () => campaign ? { ...campaign } : null, consumeLaunch, getHeldKeys, getHeldVector, getTouchVector };
     window.ONREDMenu = { initialize, showMenu, hideMenu, refreshRecords };
     initialize();
 })();
