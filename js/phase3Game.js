@@ -568,6 +568,9 @@
     }
     for(const p of state.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;}
     state.particles=state.particles.filter(p=>p.t>0);
+
+    // Mantém o recorde individual atualizado em tempo real durante o Treino.
+    saveBest();
   }
   function polygon(x,y,r,sides,rotation,fill,stroke){
     ctx.beginPath();for(let i=0;i<sides;i++){const a=rotation+i*Math.PI*2/sides;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();}
