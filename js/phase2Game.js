@@ -1779,19 +1779,17 @@
     ctx.textBaseline = "top";
     ctx.fillText(String(window.ONREDModeManager ? window.ONREDModeManager.getDisplayScore(state.score) : Math.floor(state.score)).padStart(6, "0"), w / 2, 18);
 
-    // PREPARAÇÃO PARA O BOSS: mesma mecânica progressiva da Fase 1.
-    // Surge aos 5.000 pontos, pisca a partir dos 7.000 e some quando o Boss chega.
+    // PREPARAÇÃO PARA O BOSS: barra e aviso seguem o relógio da fase.
     if (!state.boss && !state.bossDefeated) {
-      const appearanceFrom = 5000;
-      const blinkAt = 7000;
-      const bossArrivalScore = TUNING.bossTriggerSeconds * 100;
-      const ratio = clamp(state.score / bossArrivalScore, 0, 1);
+      const appearanceFromSeconds = 50;
+      const blinkAtSeconds = TUNING.bossTriggerSeconds - 20;
+      const ratio = clamp(state.time / TUNING.bossTriggerSeconds, 0, 1);
 
-      if (state.score >= appearanceFrom) {
+      if (state.time >= appearanceFromSeconds) {
         ctx.save();
         ctx.fillStyle = "rgba(48, 55, 67, 0.72)";
         ctx.fillRect(0, 6, w, 4);
-        ctx.globalAlpha = state.score >= blinkAt
+        ctx.globalAlpha = state.time >= blinkAtSeconds
           ? (Math.sin(Date.now() / 250) > 0 ? 1 : 0.35)
           : 0.95;
         ctx.fillStyle = "#168BFF";
