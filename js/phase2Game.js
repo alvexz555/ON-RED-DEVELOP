@@ -1228,6 +1228,9 @@
       beginBoss();
     }
     if (state.effects.freeze <= 0) updateBoss(dt, previousPlayerX, previousPlayerY, dashActiveThisFrame);
+
+    // Mantém o recorde individual atualizado em tempo real durante o Treino.
+    saveBestScore();
   }
 
   function drawSawShape(x, y, radius, angle, teeth = 24, boss = false) {
