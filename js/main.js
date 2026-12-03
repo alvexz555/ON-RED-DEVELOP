@@ -964,6 +964,7 @@ function triggerGameOver() {
     resetJoystick();
 
     const finalScore = Math.floor(scoreState.value);
+    if (window.ONREDModeManager) window.ONREDModeManager.saveRunScore(finalScore);
 
     const isRecord = saveBestScore(finalScore);
 
@@ -1816,6 +1817,7 @@ function resetGame() {
 window.startONREDGame = function () {
 
     if (gameStarted) return;
+    if (window.ONREDModeManager) window.ONREDModeManager.consumeLaunch();
     const mode = window.ONREDGameMode && window.ONREDGameMode.mode === "training" ? "training" : "original";
     scoreState.storageKey = mode === "training" ? "onRedTrainingPhase1Best" : "onRedOriginalPhase1Best";
     loadBestScore();
@@ -1889,6 +1891,7 @@ function reviveONREDGame() {
 
 function restartONREDGame() {
 
+    if (window.ONREDModeManager) window.ONREDModeManager.consumeLaunch();
     if (!gameStarted && gameState !== GAME_STATE.GAME_OVER && gameState !== GAME_STATE.VICTORY && gameState !== GAME_STATE.PAUSED) return;
 
     gameStarted = true;
