@@ -944,6 +944,5 @@ button {
     100% { transform: translate(38vw, -50%) scale(.78); }
 }
 @keyframes transitionCopyIn { to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) {
-    .phase-transition *, .phase-transition { animation-duration: .01ms !important; animation-delay: 0ms !important; }
-}
+/* A cutscene é uma sequência narrativa essencial. Não deve ser
+   comprimida para um único quadro em dispositivos com movimento reduzido. */
