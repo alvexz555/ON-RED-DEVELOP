@@ -228,7 +228,7 @@
                 overlay.setAttribute("aria-hidden", "true");
                 phaseTransitionLocked = false;
             }, 900);
-        }, 6400);
+        }, 9000);
     }
 
     function handlePhaseVictory(phase, phaseScore = 0) {
