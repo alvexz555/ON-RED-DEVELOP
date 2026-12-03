@@ -253,7 +253,7 @@
                 overlay.setAttribute("aria-hidden", "true");
                 phaseTransitionLocked = false;
             }, 900);
-        }, 9000);
+        }, 12500);
     }
 
     function playCutscenePreview(phase) {
@@ -278,7 +278,7 @@
                 phaseTransitionLocked = false;
                 openPanel("cutscenesPanel");
             }, 900);
-        }, 9000);
+        }, 12500);
     }
 
     function handlePhaseVictory(phase, phaseScore = 0) {
