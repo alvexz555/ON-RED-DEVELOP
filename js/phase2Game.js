@@ -189,6 +189,7 @@
     joystick.knobY = joystick.baseY;
     joystick.active = false;
     joystick.pointerId = null;
+    updateJoystickPosition();
   }
 
   function reset() {
@@ -1980,7 +1981,12 @@
     }
     if (!hasTouchInput || joystick.active ||
         (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
-    if (Math.hypot(pos.x - joystick.baseX, pos.y - joystick.baseY) > 90) return;
+    const split = getWorldWidth() / 2;
+    const onSelectedSide = joystick.side === "right" ? pos.x >= split : pos.x < split;
+    if (!onSelectedSide) return;
+    // Mantém a liberdade do analógico flutuante dentro do lado escolhido.
+    joystick.baseX = clamp(pos.x, 60, getWorldWidth() - 60);
+    joystick.baseY = clamp(pos.y, 60, getWorldHeight() - 60);
     event.preventDefault();
     joystick.active = true;
     joystick.pointerId = event.pointerId;
