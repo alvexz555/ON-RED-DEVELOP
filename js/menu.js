@@ -278,7 +278,7 @@
                 phaseTransitionLocked = false;
                 openPanel("cutscenesPanel");
             }, 900);
-        }, 12500);
+        }, 17500);
     }
 
     function handlePhaseVictory(phase, phaseScore = 0) {
