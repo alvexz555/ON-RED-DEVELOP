@@ -57,9 +57,9 @@ let revivesUsedThisRun = 0;
 let bossVictoryReachedThisRun = false;
 const endlessProgression = {
     cycle: 1,
-    nextBossScore: 20000,
-    baseTriggerScore: 20000,
-    cycleScoreInterval: 10000
+    nextBossTime: 200,
+    baseTriggerTime: 200,
+    cycleTimeInterval: 100
 };
 const bossBaseConfig = window.ONREDBossSystem ? window.ONREDBossSystem.getConfig() : { bossHp: 1000, moveSpeed: 45, ray: { interval: 7 }, pong: { white: { interval: 3.4 }, electric: { interval: 6.8 } } };
 const gameOverMenuButton = document.getElementById("gameOverMenuButton");
@@ -87,6 +87,7 @@ const scoreState = {
     storageKey: "onRedBestScore",
     best: 0
 };
+let elapsedGameTime = 0;
 
 function loadBestScore() {
 
@@ -1196,6 +1197,9 @@ player.y += moveY * player.speed * controlMultiplier * effectSpeedMultiplier * d
 
     updatePerfectButton(deltaTime, timerDeltaTime);
 
+    // TEMPO DE SOBREVIVÊNCIA: independente de bônus, MERGE ou Perfect Timing.
+    elapsedGameTime += deltaTime;
+
     // SCORE POR SOBREVIVÊNCIA (freeze só na transição de aviso;
     // a pontuação continua correndo durante a batalha)
 
@@ -1207,13 +1211,13 @@ player.y += moveY * player.speed * controlMultiplier * effectSpeedMultiplier * d
         scoreState.value += deltaTime * scoreState.pointsPerSecond;
     }
 
-    // DISPARO DO BOSS FINAL (FASE 1) — gatilho por pontuação.
+    // DISPARO DO BOSS FINAL (FASE 1) — gatilho exclusivamente por tempo.
 
     if (
         window.ONREDBossSystem &&
         window.ONREDBossSystem.getState().phase === "IDLE" &&
-        scoreState.value >= endlessProgression.nextBossScore &&
-        window.ONREDBossSystem.shouldStart(scoreState.value)
+        elapsedGameTime >= endlessProgression.nextBossTime &&
+        window.ONREDBossSystem.shouldStart(elapsedGameTime)
     ) {
         window.ONREDBossSystem.start(getArena(), player);
         scoreFreezeTimer = window.ONREDBossSystem.getConfig().warningDuration;
@@ -1589,20 +1593,18 @@ function drawScore() {
             18
         );
 
-        // PREPARAÇÃO PARA O BOSS: a barra azul representa a aproximação,
-        // não a vida do chefe. O aviso textual dá contexto ao indicador.
+        // PREPARAÇÃO PARA O BOSS: indicador sincronizado ao relógio da fase.
         if (window.ONREDBossSystem) {
-            const appearanceFrom = 5000;
-            const blinkAt = 18000;
-            const triggerScore = window.ONREDBossSystem.getConfig().triggerScore;
-            const ratio = Math.min(1, scoreState.value / triggerScore);
-            if (scoreState.value >= appearanceFrom) {
+            const appearanceFromSeconds = 50;
+            const blinkAtSeconds = Math.max(0, endlessProgression.nextBossTime - 20);
+            const ratio = Math.min(1, elapsedGameTime / endlessProgression.nextBossTime);
+            if (elapsedGameTime >= appearanceFromSeconds) {
                 const barWidth = getWorld().width;
                 const bossPhaseNow = window.ONREDBossSystem.getState().phase;
                 ctx.save();
                 ctx.fillStyle = "rgba(48, 55, 67, 0.72)";
                 ctx.fillRect(0, 6, barWidth, 4);
-                ctx.globalAlpha = scoreState.value >= blinkAt
+                ctx.globalAlpha = elapsedGameTime >= blinkAtSeconds
                     ? (Math.sin(Date.now() / 250) > 0 ? 1 : 0.35)
                     : 0.95;
                 ctx.fillStyle = "#168BFF";
@@ -1689,12 +1691,12 @@ function drawScore() {
 
 function resetEndlessProgression() {
     endlessProgression.cycle = 1;
-    endlessProgression.nextBossScore = endlessProgression.baseTriggerScore;
+    endlessProgression.nextBossTime = endlessProgression.baseTriggerTime;
     obstacleConfig.speed = obstacleBaseConfig.speed;
     obstacleConfig.spawnInterval = obstacleBaseConfig.spawnInterval;
     if (window.ONREDBossSystem) {
         window.ONREDBossSystem.configure({
-            triggerScore: endlessProgression.baseTriggerScore,
+            triggerScore: endlessProgression.baseTriggerTime,
             bossHp: bossBaseConfig.bossHp,
             moveSpeed: bossBaseConfig.moveSpeed,
             ray: { interval: bossBaseConfig.ray.interval },
@@ -1720,8 +1722,8 @@ function updateReviveOffer() {
 
 function prepareNextEndlessCycle() {
     endlessProgression.cycle += 1;
-    // A partir do segundo Boss, cada ciclo exige apenas mais 10.000 pontos.
-    endlessProgression.nextBossScore = Math.floor(scoreState.value + endlessProgression.cycleScoreInterval);
+    // Cada novo ciclo exige mais 100 segundos de sobrevivência.
+    endlessProgression.nextBossTime = elapsedGameTime + endlessProgression.cycleTimeInterval;
     const cycleScale = endlessProgression.cycle - 1;
     obstacleConfig.speed = obstacleBaseConfig.speed * (1 + cycleScale * 0.07);
     obstacleConfig.spawnInterval = Math.max(0.65, obstacleBaseConfig.spawnInterval * (1 - cycleScale * 0.035));
@@ -1729,7 +1731,7 @@ function prepareNextEndlessCycle() {
         const n = endlessProgression.cycle - 1;
         const intervalScale = Math.max(0.62, 1 - n * 0.045);
         window.ONREDBossSystem.configure({
-            triggerScore: endlessProgression.nextBossScore,
+            triggerScore: endlessProgression.nextBossTime,
             bossHp: Math.round(bossBaseConfig.bossHp * (1 + n * 0.22)),
             moveSpeed: bossBaseConfig.moveSpeed * (1 + n * 0.08),
             ray: { interval: Math.max(3.5, bossBaseConfig.ray.interval * intervalScale) },
@@ -1775,6 +1777,7 @@ function resetGame() {
     if (window.ONREDPerfectTimingSystem) ONREDPerfectTimingSystem.reset();
 
     scoreState.value = 0;
+    elapsedGameTime = 0;
     revivesUsedThisRun = 0;
     bossVictoryReachedThisRun = false;
     updateReviveOffer();
