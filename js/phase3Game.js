@@ -59,6 +59,11 @@
   // Helpers must exist before the initial state evaluates zoneTimer.
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const rand=(a,b)=>a+Math.random()*(b-a);
+  // A pressão sobe suavemente durante a preparação, sem picos bruscos.
+  function getPressure(){
+    const progress=clamp(state.time/T.bossAtSeconds,0,1);
+    return progress*progress*(3-2*progress);
+  }
   const getPlayerRadius=()=>T.playerRadius*(state.playerScale||1);
   const state = {
     active:false, paused:false, over:false, victory:false, gameOverShown:false, last:0, time:0,
@@ -427,14 +432,15 @@
     state.y=clamp(state.y, getPlayerRadius()+22,state.h-getPlayerRadius());
     if(state.emitter){
       const e=state.emitter;e.timer-=dt;
+      const pressure=getPressure();
       e.speedTimer-=dt;
-      if(e.surpriseTimer===undefined)e.surpriseTimer=rand(2.5,5.5);
+      if(e.surpriseTimer===undefined)e.surpriseTimer=rand(3.5,6);
       e.surpriseTimer-=dt;
       if(e.surpriseTimer<=0&&!e.surpriseActive){
-        if(Math.random()<T.emitterSurpriseChance){
-          e.surpriseActive=T.emitterSurpriseDuration;
-          e.surpriseSpeed=e.speed*T.emitterSurpriseMultiplier;
-        }else e.surpriseTimer=rand(1.5,3);
+        if(Math.random()<(.12+pressure*.08)){
+          e.surpriseActive=.55+pressure*.15;
+          e.surpriseSpeed=e.speed*(1.7+pressure*.2);
+        }else e.surpriseTimer=rand(1.8,3.2);
       }
       if(e.surpriseActive>0){
         e.surpriseActive=Math.max(0,e.surpriseActive-dt);
@@ -442,14 +448,29 @@
         if(e.surpriseActive===0){e.targetSpeed=rand(T.emitterMinSpeed,T.emitterMaxSpeed);e.surpriseTimer=rand(3.5,7);}
       }else{
         e.speedTimer-=dt;
-        if(e.speedTimer<=0){e.targetSpeed=rand(T.emitterMinSpeed,T.emitterMaxSpeed);e.speedTimer=rand(T.emitterSpeedChangeMin,T.emitterSpeedChangeMax);}
+        if(e.speedTimer<=0){
+          const speedScale=1+pressure*.28;
+          e.targetSpeed=rand(.48,.78)*speedScale;
+          e.speedTimer=rand(1.5-pressure*.5,2.2-pressure*.5);
+        }
         e.speed+=(e.targetSpeed-e.speed)*Math.min(1,dt*1.8);
       }
-      if(e.phase==="warning"){e.angle+=dt*e.speed*.55*e.spin;if(e.timer<=0){e.phase="active";e.timer=T.emitterActive;}}
+      if(e.phase==="warning"){
+        e.angle+=dt*e.speed*.55*e.spin;
+        if(e.timer<=0){e.phase="active";e.timer=3.2;}
+      }
       else {e.angle+=dt*e.speed*e.spin;if(laserHit(state.x,state.y,e.angle,13))damage(25);if(e.timer<=0)state.emitter=null;}
     } else if(!state.boss){
       state.emitterTimer-=dt;
-      if(state.emitterTimer<=0){state.emitter={x:state.w/2,y:state.h/2,angle:rand(0,6),spin:Math.random()<.5?-1:1,speed:rand(.48,.78),targetSpeed:rand(.48,.78),speedTimer:rand(.7,1.4),surpriseTimer:rand(2.5,5.5),surpriseActive:0,surpriseSpeed:0,phase:"warning",timer:T.emitterWarning};state.emitterTimer=T.emitterInterval;}
+      if(state.emitterTimer<=0){
+        const pressure=getPressure();
+        const speedScale=1+pressure*.28;
+        state.emitter={x:state.w/2,y:state.h/2,angle:rand(0,6),spin:Math.random()<.5?-1:1,
+          speed:rand(.48,.78)*speedScale,targetSpeed:rand(.48,.78)*speedScale,
+          speedTimer:rand(1.5-pressure*.5,2.2-pressure*.5),surpriseTimer:rand(3.5,6),
+          surpriseActive:0,surpriseSpeed:0,phase:"warning",timer:1.1-pressure*.15};
+        state.emitterTimer=7-pressure*1.6;
+      }
     }
     if(!state.boss){
       state.zoneTimer-=dt;
