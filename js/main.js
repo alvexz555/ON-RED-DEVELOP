@@ -125,21 +125,14 @@ function formatScore(value) {
 }
 
 function refreshBestScoreDisplays() {
+    const displayedBest = window.ONREDGameMode?.mode === "original" &&
+        window.ONREDModeManager?.getClassicBest
+        ? window.ONREDModeManager.getClassicBest()
+        : scoreState.best;
 
-    if (bestScoreGameOverLabel) {
-        bestScoreGameOverLabel.textContent =
-            formatScore(scoreState.best);
-    }
-
-    if (victoryBestScoreLabel) {
-        victoryBestScoreLabel.textContent =
-            formatScore(scoreState.best);
-    }
-
-    if (menuBestScoreLabel) {
-        menuBestScoreLabel.textContent =
-            formatScore(scoreState.best);
-    }
+    if (bestScoreGameOverLabel) bestScoreGameOverLabel.textContent = formatScore(displayedBest);
+    if (victoryBestScoreLabel) victoryBestScoreLabel.textContent = formatScore(displayedBest);
+    if (menuBestScoreLabel) menuBestScoreLabel.textContent = formatScore(displayedBest);
 }
 
 // ==========================================
@@ -969,8 +962,11 @@ function triggerGameOver() {
     const isRecord = saveBestScore(finalScore);
 
     if (finalScoreLabel) {
-        finalScoreLabel.textContent =
-            formatScore(finalScore);
+        finalScoreLabel.textContent = formatScore(
+            window.ONREDModeManager
+                ? window.ONREDModeManager.getDisplayScore(finalScore)
+                : finalScore
+        );
     }
 
     refreshBestScoreDisplays();
