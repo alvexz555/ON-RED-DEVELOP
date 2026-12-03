@@ -1105,6 +1105,16 @@
 
   function update(dt) {
     if (!state.active || state.paused || state.over || state.victory) return;
+    if (window.ONREDModeManager && window.ONREDModeManager.getHeldKeys) {
+      keys.clear();
+      window.ONREDModeManager.getHeldKeys().forEach(code => keys.add(code));
+    }
+    const carriedTouch = window.ONREDModeManager && window.ONREDModeManager.getTouchVector
+      ? window.ONREDModeManager.getTouchVector() : null;
+    if (!joystick.active) {
+      joystick.x = carriedTouch ? carriedTouch.x : 0;
+      joystick.y = carriedTouch ? carriedTouch.y : 0;
+    }
     state.time += dt;
     state.score += dt * 100;
     state.invuln = Math.max(0, state.invuln - dt);
@@ -2008,6 +2018,7 @@
     exit,
     getState: () => ({
       ...state,
+      inputVector: { x: joystick.x, y: joystick.y, active: joystick.active },
       saws: state.saws.length,
       revivesUsed: state.revivesUsed,
       bossDefeated: state.bossDefeated,
