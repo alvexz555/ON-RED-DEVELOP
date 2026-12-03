@@ -31,7 +31,7 @@
     emitterInterval: 7, emitterWarning: 1.1, emitterActive: 3.2,
     emitterMinSpeed: .42, emitterMaxSpeed: 1.05, emitterSpeedChangeMin: .9, emitterSpeedChangeMax: 1.8, emitterSurpriseChance: .16, emitterSurpriseMultiplier: 2.15, emitterSurpriseDuration: .72,
     zoneRadius: 54, suctionDamagePerSecond: 5, suctionDamageInterval: 1, suctionPullMinSpeed: 240, suctionPullMaxSpeed: 620, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
-    minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 60,
+    minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 33, minionClearRespawnDelay: 15,
     minionSeparation: 30, minionSeparationForce: 1.65,
     minionInterceptSpeed: 175, minionWindup: .7, minionChargeSpeed: 470,
     minionChargeCooldown: 3.2,
@@ -65,7 +65,7 @@
     w:0,h:0,x:0,y:0,hp:T.maxHP,lives:T.maxLives,score:0,best:0,teleport:0,invuln:0,
     emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,
     merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,
-    freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,
+    freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,minionWavePending:false,minionWaveReady:false,boss:null,spawnTimer:0,
     pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),
     bonusPingPongTimer:rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval),
     electricCooldown:0,lightningEffects:[],damageLock:0,
@@ -241,8 +241,11 @@
       setRandomEffectMessage("DUPLICAÇÃO · +2 QUADRADOS");burst(x,y,"#58BFFF");return;
     }
     if(effect===2){
-      target.electrified=true;target.hitLock=0;
-      setRandomEffectMessage("ELETRIFICAÇÃO · CUIDADO: 2 VIDAS");burst(x,y,"#A8F3FF");return;
+      // A descarga se propaga por toda a formação: qualquer Minion eletrificado
+      // passa a causar o dobro de perda de vidas no contato.
+      for(const minion of state.minions){minion.electrified=true;minion.hitLock=0;}
+      setRandomEffectMessage("ELETRIFICAÇÃO GLOBAL · TODOS OS QUADRADOS: 2 VIDAS");
+      burst(x,y,"#A8F3FF");return;
     }
     if(effect===3){
       state.minions.splice(targetIndex,1);
@@ -340,7 +343,7 @@
     state.emitter=null;state.zones=[];
     state.boss={x:state.w/2,y:state.h/2,r:Math.min(66,Math.min(state.w,state.h)*.16),
       hp:T.bossHP,max:T.bossHP,angle:0,orbit:0,idleTimer:0};
-    state.minions=[];state.minionsSpawned=0;state.minionRespawnTimer=0;state.spawnTimer=.6;
+    state.minions=[];state.minionsSpawned=0;state.minionRespawnTimer=0;state.minionWavePending=true;state.minionWaveReady=false;state.spawnTimer=.6;
     state.pingPong=null;state.pingPongTimer=rand(T.pingPongMinInterval,T.pingPongMaxInterval);
     state.bonusPingPongTimer=rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval);
     if(window.ONREDAudio)window.ONREDAudio.playMusic("boss");
@@ -494,12 +497,30 @@
         state.y=b.y+bossDy/bossDistance*(bossContact+1);
         /* O Boss não ataca: o contato apenas afasta o jogador. */
       }
-      if(state.minionsSpawned<T.minionLimit){
-        state.spawnTimer-=dt;
-        if(state.spawnTimer<=0){spawnMinion();state.minionsSpawned++;state.spawnTimer=1.8;}
-      }else if(state.minions.length===0){
-        if(state.minionRespawnTimer<=0)state.minionRespawnTimer=T.minionWaveDelay;
-        else{state.minionRespawnTimer-=dt;if(state.minionRespawnTimer<=0){state.minionsSpawned=0;state.spawnTimer=.6;}}
+      // Formações se renovam a cada 33s. Se o jogador eliminar todos,
+      // recebe a recompensa e a próxima formação chega em 15s.
+      if(state.minionWavePending){
+        if(state.minions.length<T.minionLimit){
+          state.spawnTimer-=dt;
+          if(state.spawnTimer<=0){
+            spawnMinion();
+            state.minionsSpawned++;
+            state.spawnTimer=1.8;
+          }
+        }
+        if(state.minions.length>=T.minionLimit){
+          state.minionWavePending=false;
+          state.minionWaveReady=true;
+          state.minionRespawnTimer=T.minionWaveDelay;
+        }
+      }else if(state.minionRespawnTimer>0){
+        state.minionRespawnTimer-=dt;
+        if(state.minionRespawnTimer<=0){
+          state.minionWavePending=true;
+          state.minionWaveReady=false;
+          state.minionsSpawned=0;
+          state.spawnTimer=.6;
+        }
       }
       for(let i=0;i<state.minions.length;i++){
         const m=state.minions[i];
@@ -563,8 +584,18 @@
           }
         }
       }
-      if(b.hp<=0){state.victory=true;state.bossExplosion=.8;if(window.ONREDAudio)window.ONREDAudio.play("victory");finishVictory();}
       updatePingPong(dt);
+      if(state.minionWaveReady&&state.minions.length===0){
+        state.minionWaveReady=false;
+        state.minionWavePending=false;
+        state.minionRespawnTimer=T.minionClearRespawnDelay;
+        state.hp=T.maxHP;
+        state.lives=T.maxLives;
+        state.mergeMessage="FORMAÇÃO ELIMINADA · HP E VIDAS RESTAURADOS";
+        state.mergeMessageTimer=2.4;
+        burst(state.x,state.y,"#8CEBFF");
+      }
+      if(b.hp<=0){state.victory=true;state.bossExplosion=.8;if(window.ONREDAudio)window.ONREDAudio.play("victory");finishVictory();}
     }
     for(const p of state.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;}
     state.particles=state.particles.filter(p=>p.t>0);
