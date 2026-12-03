@@ -1030,7 +1030,7 @@ button {
     animation: suctionTeleportFlash .8s 3.95s ease-out both;
 }
 .phase-suction-transition.is-active .suction-transition-copy {
-    animation: suctionCopyIn .7s 9.95s ease-out forwards;
+    animation: suctionCopyIn .7s 14.1s ease-out forwards;
 }
 .suction-teleport-flash {
     position: absolute;
@@ -1109,10 +1109,10 @@ button {
 .suction-zone-ring-two{inset:23% 8%;border-color:rgba(197,231,255,.48);transform:rotate(58deg) scaleY(.52)}
 .suction-zone-core{inset:auto;left:50%;top:50%;width:19%;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(circle,#000 0 56%,#020914 68%,rgba(10,35,57,.8) 78%,transparent 100%);box-shadow:0 0 0 5px rgba(2,8,16,.72),0 0 24px 12px rgba(5,18,32,.9),0 0 48px 18px rgba(25,111,176,.25)}
 .suction-transition-ball{left:10%;width:clamp(34px,8vw,52px);z-index:2;will-change:transform,opacity,filter}
-.phase-suction-transition.is-active .suction-zone{animation:suctionZoneBuild 11.5s cubic-bezier(.18,.72,.2,1) both}
+.phase-suction-transition.is-active .suction-zone{animation:suctionZoneBuild 14s cubic-bezier(.18,.72,.2,1) both}
 .phase-suction-transition.is-active .suction-zone-ring-one{animation:suctionRingSpin 5s linear infinite}
 .phase-suction-transition.is-active .suction-zone-ring-two{animation:suctionRingSpinReverse 4s linear infinite}
-.phase-suction-transition.is-active .suction-transition-ball{animation:suctionBallTeleport 11.5s cubic-bezier(.18,.72,.2,1) both}
+.phase-suction-transition.is-active .suction-transition-ball{animation:suctionBallTeleport 14s cubic-bezier(.18,.72,.2,1) both}
 .phase-suction-transition.is-active .suction-teleport-flash{animation:suctionTeleportFlash .55s 5.35s ease-out both}
 .suction-teleport-flash{width:clamp(100px,24vw,220px);height:auto;aspect-ratio:1;background:radial-gradient(circle,rgba(255,255,255,.96) 0 2%,rgba(167,225,255,.7) 7%,rgba(37,144,220,.28) 19%,transparent 55%);box-shadow:0 0 28px rgba(95,190,255,.35);filter:blur(1px)}
 @keyframes suctionZoneBuild{0%,8%{opacity:0;transform:translate(-50%,-50%) scale(.12)}25%{opacity:.72;transform:translate(-50%,-50%) scale(.72)}48%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}70%{opacity:1;transform:translate(-50%,-50%) scale(1.18)}86%,100%{opacity:.82;transform:translate(-50%,-50%) scale(1.12)}}
@@ -1124,14 +1124,14 @@ button {
 
 /* SUCTION CUTSCENE · vortex collapse and exit teleport */
 .phase-suction-transition.is-active .suction-zone{
-  animation:suctionZoneBuild 11.5s cubic-bezier(.18,.72,.2,1) both;
+  animation:suctionZoneBuild 14s cubic-bezier(.18,.72,.2,1) both;
 }
 .phase-suction-transition.is-active .suction-zone-ring-one,
 .phase-suction-transition.is-active .suction-zone-ring-two{
-  animation:suctionRingsCollapse 11.5s linear both;
+  animation:suctionRingsCollapse 14s linear both;
 }
 .phase-suction-transition.is-active .suction-transition-ball{
-  animation:suctionBallExitTeleport 11.5s cubic-bezier(.18,.72,.2,1) both;
+  animation:suctionBallExitTeleport 14s cubic-bezier(.18,.72,.2,1) both;
 }
 @keyframes suctionZoneBuild{
   0%,8%{opacity:0;transform:translate(-50%,-50%) scale(.12)}
@@ -1204,13 +1204,13 @@ button {
   animation:suctionFlowTwo 4.4s linear infinite;
 }
 .phase-suction-transition.is-active .suction-zone-ring-one{
-  animation:suctionRingCollapseOne 11.5s linear both;
+  animation:suctionRingCollapseOne 14s linear both;
 }
 .phase-suction-transition.is-active .suction-zone-ring-two{
-  animation:suctionRingCollapseTwo 11.5s linear both;
+  animation:suctionRingCollapseTwo 14s linear both;
 }
 .phase-suction-transition.is-active .suction-transition-ball{
-  animation:suctionBallExitCentered 11.5s cubic-bezier(.18,.72,.2,1) both;
+  animation:suctionBallExitCentered 14s cubic-bezier(.18,.72,.2,1) both;
 }
 @keyframes suctionFlowOne{
   0%{transform:rotate(-18deg) scaleY(.48)}
@@ -1259,7 +1259,7 @@ button {
 
 /* SUCTION CUTSCENE · charged ball teleports above the phase title */
 .phase-suction-transition.is-active .suction-transition-ball{
-  animation:suctionBallChargeAndRise 11.5s cubic-bezier(.18,.72,.2,1) both;
+  animation:suctionBallChargeAndRise 14s cubic-bezier(.18,.72,.2,1) both;
 }
 @keyframes suctionBallChargeAndRise{
   0%,12%{opacity:0;left:10%;top:43%;transform:translate(0,0) scale(1);filter:none}
@@ -1279,7 +1279,7 @@ button {
   100%{opacity:1;left:calc(50% - 21px);top:62%;transform:translate(0,0) scale(1);background:radial-gradient(circle at 32% 27%,#fff 0 12%,#a9eaff 34%,#168bff 72%,#07509b 100%);box-shadow:0 0 14px 6px rgba(85,190,255,.95),0 0 34px 16px rgba(22,139,255,.8),inset 0 0 10px #fff}
 }
 .phase-suction-transition.is-active .suction-title-flash{
-  animation:suctionTitleFlash .72s 10.75s ease-out both;
+  animation:suctionTitleFlash .72s 13.55s ease-out both;
 }
 .suction-title-flash{
   position:absolute;
@@ -1304,7 +1304,7 @@ button {
 
 /* SUCTION CUTSCENE · charge only after the ball has fully exited the vortex */
 .phase-suction-transition.is-active .suction-transition-ball{
-  animation:suctionBallChargeAfterExit 11.5s cubic-bezier(.18,.72,.2,1) both;
+  animation:suctionBallChargeAfterExit 14s cubic-bezier(.18,.72,.2,1) both;
 }
 @keyframes suctionBallChargeAfterExit{
   0%,12%{opacity:0;left:10%;top:43%;transform:translate(0,0) scale(1);filter:none}
