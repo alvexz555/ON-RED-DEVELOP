@@ -998,7 +998,7 @@ function triggerVictory() {
         : 5000;
     const finalScore = Math.floor(scoreState.value + bonus);
 
-    if (window.ONREDModeManager && window.ONREDModeManager.handlePhaseVictory(1)) return;
+    if (window.ONREDModeManager && window.ONREDModeManager.handlePhaseVictory(1, finalScore)) return;
 
     scoreState.value = finalScore;
 
@@ -1584,7 +1584,7 @@ function drawScore() {
         ctx.font = "bold 18px Arial";
 
         ctx.fillText(
-            formatScore(scoreState.value),
+            formatScore(window.ONREDModeManager ? window.ONREDModeManager.getDisplayScore(scoreState.value) : scoreState.value),
             getWorld().width / 2,
             18
         );
@@ -1842,7 +1842,7 @@ window.startONREDGame = function () {
     }
 };
 
-window.ONREDMainGame = { exit: returnToMainMenu };
+window.ONREDMainGame = { exit: returnToMainMenu, getState: () => ({ score: scoreState.value, x: player.x, y: player.y, joystick: { x: joystick.x, y: joystick.y, active: joystick.active } }) };
 
 // Compatibilidade com menu.js que dispara o evento onred:start.
 document.addEventListener("onred:start", function () {
