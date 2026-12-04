@@ -22,7 +22,12 @@
     return joystickSide === "right" ? 28 : state.w - 92;
   }
   function getElectricButtonX() {
-    return joystickSide === "right" ? 118 : state.w - 118;
+    // Alinha o ataque ao centro do teletransporte, mas em uma linha separada.
+    return getActionButtonX() + 32;
+  }
+  function getElectricButtonY() {
+    // Mantém um espaço visual entre o botão circular e o quadrado.
+    return state.h - 160;
   }
   readJoystickSide();
   const T = {
@@ -948,7 +953,7 @@
       ctx.beginPath();ctx.arc(knobX,knobY,22,0,Math.PI*2);
       ctx.fillStyle="#FFFFFF";ctx.fill();
     }
-    if(state.boss){const ax=getElectricButtonX(),ay=state.h-74,ready=state.electricCooldown<=0&&state.lives>1;ctx.beginPath();ctx.arc(ax,ay,27,0,Math.PI*2);ctx.fillStyle=ready?"rgba(255,48,64,.9)":"rgba(75,65,75,.85)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#FFFFFF";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ϟ",ax,ay);ctx.textBaseline="alphabetic";ctx.font="bold 9px Arial";ctx.fillText(state.lives<=1?"BLOQUEADO":"RAIO · 1 VIDA",ax,ay+43);}
+    if(state.boss){const ax=getElectricButtonX(),ay=getElectricButtonY(),ready=state.electricCooldown<=0&&state.lives>1;ctx.beginPath();ctx.arc(ax,ay,27,0,Math.PI*2);ctx.fillStyle=ready?"rgba(255,48,64,.9)":"rgba(75,65,75,.85)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#FFFFFF";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ϟ",ax,ay);ctx.textBaseline="alphabetic";ctx.font="bold 9px Arial";ctx.fillText(state.lives<=1?"BLOQUEADO":"RAIO · 1 VIDA",ax,ay+43);}
     if(state.mergeMessageTimer>0){ctx.fillStyle="#FF7180";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText(state.mergeMessage||"",state.w/2,state.h-112);}
      if(state.effectMessageTimer>0){ctx.save();ctx.globalAlpha=clamp(state.effectMessageTimer/.35,0,1);ctx.fillStyle="#FFFFFF";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.shadowColor="#58BFFF";ctx.shadowBlur=12;ctx.fillText(state.effectMessage,state.w/2,state.h-136);ctx.restore();}
     if(state.fullHpMerges>0){ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.fillText("MERGES "+state.fullHpMerges+"/3",14,145);}
@@ -1006,7 +1011,7 @@
   canvas.addEventListener("pointerdown",e=>{if(!state.active||state.paused||state.over||state.victory)return;
     const p=canvasPoint(e),buttonSize=64,buttonMargin=28,bx=getActionButtonX(),by=state.h-buttonMargin-buttonSize;
     if(p.x>=bx-10&&p.x<=bx+buttonSize+10&&p.y>=by-10&&p.y<=by+buttonSize+10){e.preventDefault();teleport();return;}
-    if(state.boss&&Math.hypot(p.x-getElectricButtonX(),p.y-(state.h-74))<=34){e.preventDefault();electricStrike();return;}
+    if(state.boss&&Math.hypot(p.x-getElectricButtonX(),p.y-getElectricButtonY())<=34){e.preventDefault();electricStrike();return;}
     if(e.pointerType==="touch"||e.pointerType==="pen"){
       const onSelectedSide=joystickSide==="right"?p.x>=state.w/2:p.x<state.w/2;
       if(!onSelectedSide)return;
