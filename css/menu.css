@@ -562,3 +562,28 @@ body:has(#mainMenu:not(.hidden)) {
 #mainMenu .phase-mode-actions {
     grid-template-columns: minmax(0, 1fr);
 }
+
+
+/* VOLTAR GLOBAL FIXO: nunca fica perdido no fim do conteúdo rolável */
+#mainMenu > .global-menu-back {
+    position: fixed;
+    left: 50%;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 200;
+    display: flex;
+    width: min(390px, calc(100vw - 36px));
+    min-height: 48px;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .55);
+}
+#mainMenu > .global-menu-back.hidden { display: none !important; }
+#mainMenu .menu-panel > .menu-back { display: none !important; }
+#mainMenu .menu-panel:not(.hidden) {
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top)) - max(24px, env(safe-area-inset-bottom)) - 82px);
+}
+@supports not (height: 100dvh) {
+    #mainMenu .menu-panel:not(.hidden) { max-height: calc(100vh - 130px); }
+}
