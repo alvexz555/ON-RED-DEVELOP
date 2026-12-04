@@ -1315,6 +1315,7 @@ player.y += moveY * player.speed * controlMultiplier * effectSpeedMultiplier * d
 
     // Atualiza o recorde do Treino durante a partida, incluindo bônus de MERGE.
     saveBestScore(Math.floor(scoreState.value));
+    if (window.ONREDModeManager?.updateLiveRunScore) window.ONREDModeManager.updateLiveRunScore(scoreState.value);
 }
 
 // ==========================================
