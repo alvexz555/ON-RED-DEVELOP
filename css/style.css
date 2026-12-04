@@ -460,39 +460,14 @@ button {
 }
 
 .revive-offer {
-    position: relative;
-    isolation: isolate;
     width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
-    padding: 19px 16px 16px;
-    overflow: hidden;
-    border: 1px solid rgba(49, 157, 255, .58);
-    border-radius: 12px;
-    background:
-        radial-gradient(ellipse at 50% 0%, rgba(31, 133, 220, .22), transparent 72%),
-        linear-gradient(155deg, rgba(15, 39, 62, .96), rgba(7, 17, 29, .98));
-    box-shadow:
-        0 12px 32px rgba(0, 0, 0, .28),
-        inset 0 1px 0 rgba(255, 255, 255, .07),
-        0 0 22px rgba(22, 139, 255, .09);
+    gap: 10px;
 }
 
-.revive-offer::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: -48px;
-    left: 50%;
-    width: 150px;
-    height: 90px;
-    transform: translateX(-50%);
-    border-radius: 50%;
-    background: rgba(22, 139, 255, .13);
-    filter: blur(25px);
-}
+
 
 .revive-offer-label {
     display: inline-flex;
@@ -530,19 +505,14 @@ button {
 }
 
 .revive-button {
-    min-height: 52px;
-    border: 1px solid #36A7FF;
-    border-radius: 8px;
+    min-height: 55px;
     color: #FFFFFF;
-    background: linear-gradient(180deg, #197CC4, #10558D);
-    box-shadow:
-        0 5px 16px rgba(0, 103, 190, .24),
-        inset 0 1px 0 rgba(255, 255, 255, .18);
-    letter-spacing: 1.5px;
+    background: #E92735;
+    box-shadow: 0 0 20px rgba(233, 39, 53, 0.16);
 }
 
 .revive-button:hover {
-    background: linear-gradient(180deg, #238FDC, #1467A8);
+    background: #FF3545;
 }
 
 .revive-button:focus-visible {
