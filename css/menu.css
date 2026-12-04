@@ -587,3 +587,14 @@ body:has(#mainMenu:not(.hidden)) {
 @supports not (height: 100dvh) {
     #mainMenu .menu-panel:not(.hidden) { max-height: calc(100vh - 130px); }
 }
+
+
+/* PAINÉIS: garantir que o último item role por completo acima do botão VOLTAR fixo */
+#mainMenu .menu-panel:not(.hidden) {
+    padding-bottom: 96px;
+    scroll-padding-bottom: 96px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(88, 191, 255, .55) rgba(15, 23, 36, .35);
+}
+#mainMenu .menu-panel:not(.hidden)::-webkit-scrollbar { width: 5px; }
+#mainMenu .menu-panel:not(.hidden)::-webkit-scrollbar-thumb { background: rgba(88, 191, 255, .55); border-radius: 8px; }
