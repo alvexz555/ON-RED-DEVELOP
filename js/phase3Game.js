@@ -31,7 +31,7 @@
     emitterInterval: 6, emitterWarning: .9, emitterActive: 3.2,
     emitterMinSpeed: .55, emitterMaxSpeed: 1.2, emitterSpeedChangeMin: .9, emitterSpeedChangeMax: 1.8, emitterSurpriseChance: .16, emitterSurpriseMultiplier: 2.15, emitterSurpriseDuration: .72,
     zoneRadius: 54, suctionDamagePerSecond: 5, suctionDamageInterval: 1, suctionPullMinSpeed: 240, suctionPullMaxSpeed: 620, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
-    safeZoneRadius: 68, safeZoneLifeDrainInterval: 1, safeZoneWarning: 1.05, safeZoneRespawnDelay: .55,
+    safeZoneHalfSize: 122, safeZoneCornerSize: 88, safeZoneLifeDrainInterval: 1, safeZoneWarning: .65, safeZoneCollapseInterval: .82, safeZoneRespawnDelay: .55,
     minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 33, minionClearRespawnDelay: 15,
     minionSeparation: 30, minionSeparationForce: 1.65,
     minionInterceptSpeed: 175, minionWindup: .7, minionChargeSpeed: 470,
@@ -213,8 +213,8 @@
     return false;
   }
   function spawnSafeZone(){
-    // Procura a posição válida mais distante do jogador em toda a área jogável.
-    const margin=T.safeZoneRadius+18;
+    // Quadrado maior, posicionado o mais longe possível do jogador.
+    const margin=T.safeZoneHalfSize+18;
     const minX=Math.min(margin,state.w/2),maxX=Math.max(state.w-margin,state.w/2);
     const minY=Math.min(margin+18,state.h/2),maxY=Math.max(state.h-margin,state.h/2);
     const step=24;
@@ -225,21 +225,36 @@
         const distance=Math.hypot(x-state.x,y-state.y);
         if(distance>fallbackDistance){fallback={x,y};fallbackDistance=distance;}
         const clearOfSuction=state.zones.every(z=>
-          Math.hypot(x-z.x,y-z.y)>z.r+T.safeZoneRadius+18
+          Math.hypot(x-z.x,y-z.y)>z.r+T.safeZoneHalfSize+18
         );
         if(clearOfSuction&&distance>selectedDistance){
           selected={x,y};selectedDistance=distance;
         }
       }
     }
-    // Se as zonas de sucção ocuparem todos os pontos, prioriza a maior distância.
     if(!selected)selected=fallback||{x:state.w/2,y:state.h/2};
+    const cornerOrder=[0,1,2,3].sort(()=>Math.random()-.5);
     state.safeZone={
-      x:selected.x,y:selected.y,r:T.safeZoneRadius,
-      pulse:rand(0,6.28),rotation:rand(0,Math.PI*2),
-      spin:Math.random()<.5?-1:1,
-      warning:T.safeZoneWarning,lifeDrainTimer:0,active:false
+      x:selected.x,y:selected.y,half:T.safeZoneHalfSize,
+      pulse:rand(0,6.28),warning:T.safeZoneWarning,
+      lifeDrainTimer:0,active:false,
+      brokenCorners:[],cornerOrder,collapseTimer:T.safeZoneCollapseInterval
     };
+    return true;
+  }
+  function isSafeZoneProtected(z,x,y){
+    const half=z.half,px=x-z.x,py=y-z.y,r=getPlayerRadius();
+    if(Math.abs(px)>half-r||Math.abs(py)>half-r)return false;
+    const c=T.safeZoneCornerSize;
+    const corners=[
+      {x:-1,y:-1},{x:1,y:-1},{x:1,y:1},{x:-1,y:1}
+    ];
+    for(const index of z.brokenCorners){
+      const corner=corners[index];
+      const edgeX=corner.x<0?-half:half-c;
+      const edgeY=corner.y<0?-half:half-c;
+      if(px>=edgeX-r&&px<=edgeX+c+r&&py>=edgeY-r&&py<=edgeY+c+r)return false;
+    }
     return true;
   }
   function createMinion(x,y,index=state.minionsSpawned){
@@ -520,24 +535,35 @@
       }else{
         const safe=state.safeZone;
         safe.pulse+=dt*3;
-        safe.rotation+=dt*1.8*safe.spin;
         if(safe.warning>0){
           safe.warning=Math.max(0,safe.warning-dt);
           if(safe.warning===0)safe.active=true;
-        }else if(safe.active&&Math.hypot(state.x-safe.x,state.y-safe.y)>safe.r-getPlayerRadius()){
-          // Fora da zona: perde uma vida extra completa por segundo,
-          // sem ser bloqueado pela invulnerabilidade comum de dano.
-          safe.lifeDrainTimer+=dt;
-          while(safe.lifeDrainTimer>=T.safeZoneLifeDrainInterval&&!state.over){
-            safe.lifeDrainTimer-=T.safeZoneLifeDrainInterval;
-            state.lives=Math.max(0,state.lives-1);
-            if(window.ONREDAudio)window.ONREDAudio.play("damage");
-            if(state.lives<=0){
-              state.hp=0;state.over=true;triggerGameOver();
-            }
+        }else if(safe.active){
+          // A proteção perde um canto por vez. O jogador precisa abandonar
+          // as áreas que já colapsaram e procurar espaço ainda estável.
+          safe.collapseTimer-=dt;
+          while(safe.collapseTimer<=0&&safe.brokenCorners.length<4){
+            safe.brokenCorners.push(safe.cornerOrder[safe.brokenCorners.length]);
+            safe.collapseTimer+=T.safeZoneCollapseInterval;
           }
-        }else{
-          safe.lifeDrainTimer=0;
+          if(safe.brokenCorners.length>=4){
+            state.safeZone=null;
+            state.safeZoneTimer=T.safeZoneRespawnDelay;
+            state.emitterTimer=Math.min(state.emitterTimer,.18);
+          }else if(!isSafeZoneProtected(safe,state.x,state.y)){
+            // Fora da área protegida: perde uma vida extra por segundo.
+            safe.lifeDrainTimer+=dt;
+            while(safe.lifeDrainTimer>=T.safeZoneLifeDrainInterval&&!state.over){
+              safe.lifeDrainTimer-=T.safeZoneLifeDrainInterval;
+              state.lives=Math.max(0,state.lives-1);
+              if(window.ONREDAudio)window.ONREDAudio.play("damage");
+              if(state.lives<=0){
+                state.hp=0;state.over=true;triggerGameOver();
+              }
+            }
+          }else{
+            safe.lifeDrainTimer=0;
+          }
         }
       }
     }else{
@@ -731,24 +757,48 @@
     ctx.restore();
   }
   function drawSafeZone(z){
-    // Reaproveita o visual espiralado da sucção, mas sem qualquer força ou captura.
-    drawSuctionZone({...z,life:1,maxLife:1});
+    const h=z.half,c=T.safeZoneCornerSize;
+    const broken=new Set(z.brokenCorners);
+    const cut=[
+      [broken.has(0)?c:0,broken.has(1)?c:0],
+      [broken.has(1)?c:0,broken.has(2)?c:0],
+      [broken.has(3)?c:0,broken.has(2)?c:0],
+      [broken.has(0)?c:0,broken.has(3)?c:0]
+    ];
+    const left=z.x-h,right=z.x+h,top=z.y-h,bottom=z.y+h;
+    const segments=[
+      [left+cut[0][0],top,right-cut[0][1],top],
+      [right,top+cut[1][0],right,bottom-cut[1][1]],
+      [right-cut[2][0],bottom,left+cut[2][1],bottom],
+      [left,bottom-cut[3][0],left,top+cut[3][1]]
+    ];
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(z.x,z.y,z.r+10,0,Math.PI*2);
-    ctx.setLineDash(z.warning>0?[5,6]:[]);
-    ctx.strokeStyle=z.warning>0?"rgba(140,203,255,.9)":"rgba(230,250,255,.95)";
-    ctx.lineWidth=2;
+    ctx.lineCap="square";
+    ctx.lineWidth=3;
     ctx.shadowColor="#168BFF";
-    ctx.shadowBlur=12;
-    ctx.stroke();
+    ctx.shadowBlur=16;
+    ctx.strokeStyle=z.warning>0?"rgba(88,191,255,.75)":"#58BFFF";
+    ctx.setLineDash(z.warning>0?[8,7]:[]);
+    for(const line of segments){
+      ctx.beginPath();ctx.moveTo(line[0],line[1]);ctx.lineTo(line[2],line[3]);ctx.stroke();
+    }
     ctx.setLineDash([]);
-    ctx.fillStyle="#FFFFFF";
-    ctx.textAlign="center";
-    ctx.font="bold 10px Arial";
-    ctx.shadowColor="#168BFF";
-    ctx.shadowBlur=9;
-    ctx.fillText(z.warning>0?"ZONA SEGURA · "+z.warning.toFixed(1)+"s":"ZONA SEGURA",z.x,z.y-z.r-17);
+    // Pequenas marcas de ruptura mostram onde a proteção já cedeu.
+    for(const index of z.brokenCorners){
+      const points=[
+        [left+c,top+c],[right-c,top+c],[right-c,bottom-c],[left+c,bottom-c]
+      ];
+      const p=points[index];
+      ctx.strokeStyle="rgba(88,191,255,.35)";
+      ctx.lineWidth=1.5;ctx.shadowBlur=5;
+      ctx.beginPath();ctx.moveTo(p[0]-9,p[1]-9);ctx.lineTo(p[0]+9,p[1]+9);
+      ctx.moveTo(p[0]+9,p[1]-9);ctx.lineTo(p[0]-9,p[1]+9);ctx.stroke();
+    }
+    ctx.fillStyle="#FFFFFF";ctx.textAlign="center";ctx.font="bold 10px Arial";
+    ctx.shadowColor="#168BFF";ctx.shadowBlur=9;
+    const label=z.warning>0?"ZONA SEGURA · "+z.warning.toFixed(1)+"s":
+      "ZONA SEGURA · "+(4-z.brokenCorners.length)+"/4";
+    ctx.fillText(label,z.x,z.y-h-14);
     ctx.restore();
   }
   function drawMerge(orb) {
