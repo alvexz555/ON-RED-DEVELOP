@@ -326,6 +326,25 @@
         startMode(selected.mode, nextPhase, true);
         return true;
     }
+    function playFinalBossCutscenePreview() {
+        if (phaseTransitionLocked) return;
+        if (!window.ONREDBossCutscenePreview || typeof window.ONREDBossCutscenePreview.play !== "function") {
+            showRuntimeError("A prévia da cutscene final não foi carregada.");
+            return;
+        }
+        phaseTransitionLocked = true;
+        showMenu();
+        closePanels();
+        window.ONREDBossCutscenePreview.play();
+        const originalOpen = window.ONREDMenu?.openCutscenesPanel;
+        window.ONREDMenu = window.ONREDMenu || {};
+        window.ONREDMenu.openCutscenesPanel = () => {
+            phaseTransitionLocked = false;
+            if (originalOpen) originalOpen();
+            else openPanel("cutscenesPanel");
+        };
+    }
+
     function initialize() {
         if (!container || !home) {
             console.error("[ON RED] Estrutura do menu não encontrada.");
@@ -360,6 +379,7 @@
         bindMenuAction("cutscenesButton", () => openPanel("cutscenesPanel"));
         bindMenuAction("previewCutsceneOneButton", () => playCutscenePreview(1));
         bindMenuAction("previewCutsceneTwoButton", () => playCutscenePreview(2));
+        bindMenuAction("previewFinalBossCutsceneButton", playFinalBossCutscenePreview);
         $("recordsButton")?.addEventListener("click", () => openPanel("recordsPanel"));
         $("instructionsButton")?.addEventListener("click", () => openPanel("instructionsPanel"));
         $("settingsButton")?.addEventListener("click", () => openPanel("settingsPanel"));
