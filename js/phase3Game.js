@@ -31,7 +31,7 @@
     emitterInterval: 6, emitterWarning: .9, emitterActive: 3.2,
     emitterMinSpeed: .55, emitterMaxSpeed: 1.2, emitterSpeedChangeMin: .9, emitterSpeedChangeMax: 1.8, emitterSurpriseChance: .16, emitterSurpriseMultiplier: 2.15, emitterSurpriseDuration: .72,
     zoneRadius: 54, suctionDamagePerSecond: 5, suctionDamageInterval: 1, suctionPullMinSpeed: 240, suctionPullMaxSpeed: 620, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
-    safeZoneHalfSize: 122, safeZoneCornerSize: 88, safeZoneLifeDrainInterval: 1, safeZoneWarning: .65, safeZoneCollapseInterval: .82, safeZoneRespawnDelay: .55,
+    safeZoneHalfSize: 122, safeZoneLifeDrainInterval: 1, safeZoneWarning: .45, safeZoneCollapseInterval: .58, safeZoneRespawnDelay: .55,
     minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 33, minionClearRespawnDelay: 15,
     minionSeparation: 30, minionSeparationForce: 1.65,
     minionInterceptSpeed: 175, minionWindup: .7, minionChargeSpeed: 470,
@@ -213,48 +213,40 @@
     return false;
   }
   function spawnSafeZone(){
-    // Quadrado maior, posicionado o mais longe possível do jogador.
-    const margin=T.safeZoneHalfSize+18;
+    const half=Math.max(48,Math.min(T.safeZoneHalfSize,(Math.min(state.w,state.h)-36)/2));
+    const margin=half+18;
     const minX=Math.min(margin,state.w/2),maxX=Math.max(state.w-margin,state.w/2);
     const minY=Math.min(margin+18,state.h/2),maxY=Math.max(state.h-margin,state.h/2);
     const step=24;
-    let selected=null,selectedDistance=-1;
-    let fallback=null,fallbackDistance=-1;
-    for(let y=minY;y<=maxY;y+=step){
-      for(let x=minX;x<=maxX;x+=step){
-        const distance=Math.hypot(x-state.x,y-state.y);
-        if(distance>fallbackDistance){fallback={x,y};fallbackDistance=distance;}
-        const clearOfSuction=state.zones.every(z=>
-          Math.hypot(x-z.x,y-z.y)>z.r+T.safeZoneHalfSize+18
-        );
-        if(clearOfSuction&&distance>selectedDistance){
-          selected={x,y};selectedDistance=distance;
-        }
+    let selected=null,selectedDistance=-1,fallback=null,fallbackDistance=-1;
+    for(let y=minY;y<=maxY;y+=step)for(let x=minX;x<=maxX;x+=step){
+      const distance=Math.hypot(x-state.x,y-state.y);
+      if(distance>fallbackDistance){fallback={x,y};fallbackDistance=distance;}
+      if(state.zones.every(z=>Math.hypot(x-z.x,y-z.y)>z.r+half+18)&&distance>selectedDistance){
+        selected={x,y};selectedDistance=distance;
       }
     }
     if(!selected)selected=fallback||{x:state.w/2,y:state.h/2};
-    const cornerOrder=[0,1,2,3].sort(()=>Math.random()-.5);
-    state.safeZone={
-      x:selected.x,y:selected.y,half:T.safeZoneHalfSize,
-      pulse:rand(0,6.28),warning:T.safeZoneWarning,
-      lifeDrainTimer:0,active:false,
-      brokenCorners:[],cornerOrder,collapseTimer:T.safeZoneCollapseInterval
-    };
+    const quadrantOrder=[0,1,2,3];
+    for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[quadrantOrder[i],quadrantOrder[j]]=[quadrantOrder[j],quadrantOrder[i]];}
+    state.safeZone={x:selected.x,y:selected.y,half,pulse:rand(0,6.28),warning:T.safeZoneWarning,
+      lifeDrainTimer:0,active:false,brokenQuadrants:[],quadrantOrder,collapseTimer:T.safeZoneCollapseInterval};
     return true;
   }
   function isSafeZoneProtected(z,x,y){
     const half=z.half,px=x-z.x,py=y-z.y,r=getPlayerRadius();
-    if(Math.abs(px)>half-r||Math.abs(py)>half-r)return false;
-    const c=T.safeZoneCornerSize;
-    const corners=[
-      {x:-1,y:-1},{x:1,y:-1},{x:1,y:1},{x:-1,y:1}
-    ];
-    for(const index of z.brokenCorners){
-      const corner=corners[index];
-      const edgeX=corner.x<0?-half:half-c;
-      const edgeY=corner.y<0?-half:half-c;
-      if(px>=edgeX-r&&px<=edgeX+c+r&&py>=edgeY-r&&py<=edgeY+c+r)return false;
-    }
+    if(Math.abs(px)>half-r||Math.abs(py)>half-r||Math.abs(px)<r||Math.abs(py)<r)return false;
+    const quadrant=py<0?(px<0?0:1):(px>=0?2:3);
+    return !z.brokenQuadrants.includes(quadrant);
+  }
+  function spawnEmitter(){
+    if(state.boss||state.emitter)return false;
+    const pressure=getPressure(),speedScale=1+pressure*.35;
+    state.emitter={x:state.w/2,y:state.h/2,angle:rand(0,6),spin:Math.random()<.5?-1:1,
+      speed:rand(.65,.95)*speedScale,targetSpeed:rand(.65,.95)*speedScale,
+      speedTimer:rand(1.5-pressure*.5,2.2-pressure*.5),surpriseTimer:rand(3.5,6),
+      surpriseActive:0,surpriseSpeed:0,phase:"warning",timer:.42-pressure*.08};
+    state.emitterTimer=6-pressure*1.2;
     return true;
   }
   function createMinion(x,y,index=state.minionsSpawned){
@@ -513,64 +505,34 @@
         if(e.timer<=0){e.phase="active";e.timer=3.2;}
       }
       else {e.angle+=dt*e.speed*e.spin;if(laserHit(state.x,state.y,e.angle,13))damage(25);if(e.timer<=0)state.emitter=null;}
-    } else if(!state.boss&&!state.safeZone){
-      // O relógio do emissor fica pausado enquanto o quadrado oferece proteção.
-      // O combate só é retomado quando a zona termina de colapsar.
-      state.emitterTimer-=dt;
-      if(state.emitterTimer<=0){
-        const pressure=getPressure();
-        const speedScale=1+pressure*.35;
-        state.safeZone=null;state.safeZoneTimer=T.safeZoneRespawnDelay;
-        state.emitter={x:state.w/2,y:state.h/2,angle:rand(0,6),spin:Math.random()<.5?-1:1,
-          speed:rand(.65,.95)*speedScale,targetSpeed:rand(.65,.95)*speedScale,
-          speedTimer:rand(1.5-pressure*.5,2.2-pressure*.5),surpriseTimer:rand(3.5,6),
-          surpriseActive:0,surpriseSpeed:0,phase:"warning",timer:.9-pressure*.12};
-        state.emitterTimer=6-pressure*1.2;
-      }
     }
-    // A zona segura ocupa somente o intervalo sem emissor: tanto o aviso
-    // quanto o feixe dos lasers suspendem esta mecânica.
-    if(!state.boss&&!state.emitter){
-      if(!state.safeZone){
+    // Zona segura e emissor coexistem durante o colapso.
+    if(!state.boss){
+      if(!state.safeZone&&!state.emitter){
         state.safeZoneTimer-=dt;
         if(state.safeZoneTimer<=0)spawnSafeZone();
-      }else{
-        const safe=state.safeZone;
-        safe.pulse+=dt*3;
-        if(safe.warning>0){
-          safe.warning=Math.max(0,safe.warning-dt);
-          if(safe.warning===0)safe.active=true;
-        }else if(safe.active){
-          // A proteção perde um canto por vez. O jogador precisa abandonar
-          // as áreas que já colapsaram e procurar espaço ainda estável.
+      }
+      if(state.safeZone){
+        const safe=state.safeZone;safe.pulse+=dt*3;
+        if(safe.warning>0){safe.warning=Math.max(0,safe.warning-dt);if(safe.warning===0)safe.active=true;}
+        else if(safe.active){
           safe.collapseTimer-=dt;
-          while(safe.collapseTimer<=0&&safe.brokenCorners.length<4){
-            safe.brokenCorners.push(safe.cornerOrder[safe.brokenCorners.length]);
+          while(safe.collapseTimer<=0&&safe.brokenQuadrants.length<4){
+            safe.brokenQuadrants.push(safe.quadrantOrder[safe.brokenQuadrants.length]);
             safe.collapseTimer+=T.safeZoneCollapseInterval;
+            if(safe.brokenQuadrants.length===2&&!state.emitter)spawnEmitter();
           }
-          if(safe.brokenCorners.length>=4){
-            state.safeZone=null;
-            state.safeZoneTimer=T.safeZoneRespawnDelay;
-            state.emitterTimer=Math.min(state.emitterTimer,.18);
-          }else if(!isSafeZoneProtected(safe,state.x,state.y)){
-            // Fora da área protegida: perde uma vida extra por segundo.
+          if(safe.brokenQuadrants.length>=4){state.safeZone=null;state.safeZoneTimer=T.safeZoneRespawnDelay;}
+          else if(!isSafeZoneProtected(safe,state.x,state.y)){
             safe.lifeDrainTimer+=dt;
             while(safe.lifeDrainTimer>=T.safeZoneLifeDrainInterval&&!state.over){
-              safe.lifeDrainTimer-=T.safeZoneLifeDrainInterval;
-              state.lives=Math.max(0,state.lives-1);
+              safe.lifeDrainTimer-=T.safeZoneLifeDrainInterval;state.lives=Math.max(0,state.lives-1);
               if(window.ONREDAudio)window.ONREDAudio.play("damage");
-              if(state.lives<=0){
-                state.hp=0;state.over=true;triggerGameOver();
-              }
+              if(state.lives<=0){state.hp=0;state.over=true;triggerGameOver();}
             }
-          }else{
-            safe.lifeDrainTimer=0;
-          }
+          }else safe.lifeDrainTimer=0;
         }
       }
-    }else{
-      state.safeZone=null;
-      state.safeZoneTimer=T.safeZoneRespawnDelay;
     }
     if(!state.boss){
       state.zoneTimer-=dt;
@@ -759,49 +721,26 @@
     ctx.restore();
   }
   function drawSafeZone(z){
-    const h=z.half,c=T.safeZoneCornerSize;
-    const broken=new Set(z.brokenCorners);
-    const cut=[
-      [broken.has(0)?c:0,broken.has(1)?c:0],
-      [broken.has(1)?c:0,broken.has(2)?c:0],
-      [broken.has(3)?c:0,broken.has(2)?c:0],
-      [broken.has(0)?c:0,broken.has(3)?c:0]
+    const h=z.half,left=z.x-h,right=z.x+h,top=z.y-h,bottom=z.y+h,cx=z.x,cy=z.y;
+    const broken=new Set(z.brokenQuadrants);
+    const lines=[
+      [0,[left,top,cx,top]],[1,[cx,top,right,top]],
+      [1,[right,top,right,cy]],[2,[right,cy,right,bottom]],
+      [2,[right,bottom,cx,bottom]],[3,[cx,bottom,left,bottom]],
+      [3,[left,bottom,left,cy]],[0,[left,cy,left,top]]
     ];
-    const left=z.x-h,right=z.x+h,top=z.y-h,bottom=z.y+h;
-    const segments=[
-      [left+cut[0][0],top,right-cut[0][1],top],
-      [right,top+cut[1][0],right,bottom-cut[1][1]],
-      [right-cut[2][0],bottom,left+cut[2][1],bottom],
-      [left,bottom-cut[3][0],left,top+cut[3][1]]
-    ];
-    ctx.save();
-    ctx.lineCap="square";
-    ctx.lineWidth=3;
-    ctx.shadowColor="#168BFF";
-    ctx.shadowBlur=16;
-    ctx.strokeStyle=z.warning>0?"rgba(88,191,255,.75)":"#58BFFF";
-    ctx.setLineDash(z.warning>0?[8,7]:[]);
-    for(const line of segments){
-      ctx.beginPath();ctx.moveTo(line[0],line[1]);ctx.lineTo(line[2],line[3]);ctx.stroke();
-    }
+    const inner=[[[left,cy,cx,cy],0,3],[[cx,cy,right,cy],1,2],[[cx,top,cx,cy],0,1],[[cx,cy,cx,bottom],3,2]];
+    ctx.save();ctx.lineCap="square";ctx.lineWidth=3;ctx.shadowColor="#168BFF";ctx.shadowBlur=15;
+    ctx.strokeStyle=z.warning>0?"rgba(88,191,255,.75)":"#58BFFF";ctx.setLineDash(z.warning>0?[8,7]:[]);
+    for(const [q,line] of lines){if(broken.has(q))continue;ctx.beginPath();ctx.moveTo(line[0],line[1]);ctx.lineTo(line[2],line[3]);ctx.stroke();}
     ctx.setLineDash([]);
-    // Pequenas marcas de ruptura mostram onde a proteção já cedeu.
-    for(const index of z.brokenCorners){
-      const points=[
-        [left+c,top+c],[right-c,top+c],[right-c,bottom-c],[left+c,bottom-c]
-      ];
-      const p=points[index];
-      ctx.strokeStyle="rgba(88,191,255,.35)";
-      ctx.lineWidth=1.5;ctx.shadowBlur=5;
-      ctx.beginPath();ctx.moveTo(p[0]-9,p[1]-9);ctx.lineTo(p[0]+9,p[1]+9);
-      ctx.moveTo(p[0]+9,p[1]-9);ctx.lineTo(p[0]-9,p[1]+9);ctx.stroke();
-    }
-    ctx.fillStyle="#FFFFFF";ctx.textAlign="center";ctx.font="bold 10px Arial";
-    ctx.shadowColor="#168BFF";ctx.shadowBlur=9;
-    const label=z.warning>0?"ZONA SEGURA · "+z.warning.toFixed(1)+"s":
-      "ZONA SEGURA · "+(4-z.brokenCorners.length)+"/4";
-    ctx.fillText(label,z.x,z.y-h-14);
-    ctx.restore();
+    for(const [line,a,b] of inner){if(!broken.has(a)&&!broken.has(b)){ctx.beginPath();ctx.moveTo(line[0],line[1]);ctx.lineTo(line[2],line[3]);ctx.stroke();}}
+    const centers=[[cx-h/2,cy-h/2],[cx+h/2,cy-h/2],[cx+h/2,cy+h/2],[cx-h/2,cy+h/2]];
+    for(const q of z.brokenQuadrants){const p=centers[q],r=13;ctx.strokeStyle="rgba(88,191,255,.32)";ctx.lineWidth=2;ctx.shadowBlur=5;
+      ctx.beginPath();ctx.moveTo(p[0]-r,p[1]-r);ctx.lineTo(p[0]+r,p[1]+r);ctx.moveTo(p[0]+r,p[1]-r);ctx.lineTo(p[0]-r,p[1]+r);ctx.stroke();}
+    ctx.fillStyle="#FFFFFF";ctx.textAlign="center";ctx.font="bold 10px Arial";ctx.shadowColor="#168BFF";ctx.shadowBlur=9;
+    const label=z.warning>0?"ZONA SEGURA · "+z.warning.toFixed(1)+"s":"ZONA SEGURA · "+(4-z.brokenQuadrants.length)+"/4";
+    ctx.fillText(label,z.x,z.y-h-14);ctx.restore();
   }
   function drawMerge(orb) {
     const pulse = 1 + Math.sin(orb.pulse) * 0.12;
