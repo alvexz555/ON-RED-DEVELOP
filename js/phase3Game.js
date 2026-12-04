@@ -392,7 +392,7 @@
     state.emitter=null;state.safeZone=null;state.zones=[];
     state.boss={x:state.w/2,y:state.h/2,r:Math.min(66,Math.min(state.w,state.h)*.16),
       hp:T.bossHP,max:T.bossHP,angle:0,orbit:0,idleTimer:0};
-    state.minions=[];state.minionsSpawned=0;state.minionRespawnTimer=0;state.minionWavePending=true;state.minionWaveReady=false;state.spawnTimer=.6;state.minionSurroundTimer=T.minionSurroundDuration;
+    state.minions=[];state.minionsSpawned=0;state.minionRespawnTimer=0;state.minionWavePending=true;state.minionWaveReady=false;state.spawnTimer=.6;state.minionSurroundTimer=0;
     state.pingPong=null;state.pingPongTimer=rand(T.pingPongMinInterval,T.pingPongMaxInterval);
     state.bonusPingPongTimer=rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval);
     if(window.ONREDAudio)window.ONREDAudio.playMusic("boss");
@@ -595,6 +595,7 @@
         if(state.minions.length>=T.minionLimit){
           state.minionWavePending=false;
           state.minionWaveReady=true;
+          state.minionSurroundTimer=T.minionSurroundDuration;
           state.minionRespawnTimer=T.minionWaveDelay;
         }
       }else if(state.minionRespawnTimer>0){
