@@ -63,7 +63,7 @@
     const hexFade=smooth(hitProgress/5.8);
     const sawForm=smooth((hitProgress-.15)/2.15)*(1-smooth((hitProgress-2.5)/1.5));
     const squareForm=smooth((hitProgress-1.8)/2.1)*(1-smooth((hitProgress-4.5)/1.5));
-    const redForm=smooth((hitProgress-3.5)/2.5);
+    const redForm=smooth((hitProgress-4.5)/1.5);
     const redCore=smooth((t-7350)/700);
     const newForm=smooth((t-9700)/1300);
 
@@ -148,7 +148,7 @@
       }
       if(squareForm>0.01){
         const a=squareForm;
-        ctx.save();ctx.globalAlpha=a*(1-bossFade);ctx.rotate(.12+Math.sin(t*.001)*.035);
+        ctx.save();ctx.globalAlpha=a*(1-redForm)*(1-bossFade);ctx.rotate(.12+Math.sin(t*.001)*.035);
         ctx.shadowColor="#168BFF";ctx.shadowBlur=20;
         const side=74;
         ctx.fillStyle="#168BFF";ctx.strokeStyle="#A8DEFF";ctx.lineWidth=4;
@@ -166,26 +166,92 @@
       }
       ctx.restore();
     }
-    if(redForm>0.01){
+    // O núcleo final nasce do quadrado: primeiro os quatro cantos se soltam,
+    // depois a energia vermelha fecha uma esfera facetada. Sem massa amorfa ou veios aleatórios.
+    if(redForm>0.001){
       const f=redForm;
-      ctx.save();ctx.globalAlpha=f;
-      const pulse=1+Math.sin(t*.009)*.035;
+      ctx.save();
+      ctx.globalAlpha=f;
+      const pulse=1+Math.sin(t*.008)*.018;
       ctx.scale(pulse,pulse);
-      ctx.shadowColor="#FF142E";ctx.shadowBlur=25;
+
+      // Fragmentos dos quatro cantos do quadrado, expulsos pelo núcleo.
+      const shardTravel=18+f*42;
+      for(let i=0;i<4;i++){
+        const a=Math.PI/4+i*Math.PI/2;
+        const distance=52+shardTravel;
+        const sx=Math.cos(a)*distance,sy=Math.sin(a)*distance;
+        ctx.save();
+        ctx.globalAlpha=f*(1-f*.55);
+        ctx.translate(sx,sy);
+        ctx.rotate(a+f*1.1);
+        ctx.fillStyle="#B90024";
+        ctx.strokeStyle="#FF6678";
+        ctx.lineWidth=2;
+        ctx.beginPath();
+        ctx.moveTo(-9,-12);ctx.lineTo(11,-7);ctx.lineTo(8,13);ctx.lineTo(-10,7);
+        ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.restore();
+      }
+
+      // Contorno de seis lados suavizados: mantém a origem no hexágono,
+      // mas a silhueta já se aproxima de um núcleo circular.
+      ctx.shadowColor="#FF142E";
+      ctx.shadowBlur=24;
+      const radii=[57,61,58,62,57,60,58,62,57,60,58,61];
       ctx.beginPath();
-      ctx.moveTo(-3,-48);ctx.bezierCurveTo(17,-53,43,-35,47,-11);
-      ctx.bezierCurveTo(55,14,34,42,10,47);
-      ctx.bezierCurveTo(-12,55,-39,34,-46,12);
-      ctx.bezierCurveTo(-55,-12,-34,-42,-12,-46);ctx.closePath();
-      const g=ctx.createRadialGradient(-15,-20,3,5,5,66);
-      g.addColorStop(0,"#FF9A9F");g.addColorStop(.2,"#FF3B50");g.addColorStop(.58,"#D90025");g.addColorStop(1,"#51000D");
-      ctx.fillStyle=g;ctx.fill();ctx.strokeStyle="#FF6678";ctx.lineWidth=2.5;ctx.stroke();
-      ctx.shadowBlur=0;ctx.strokeStyle="rgba(70,0,12,.78)";ctx.lineWidth=2.5;ctx.lineCap="round";
-      const veins=[[[-24,-16],[-8,-8],[-2,5],[13,13]],[[22,-22],[10,-10],[16,2],[7,18]],[[-25,15],[-12,8],[-5,20],[4,27]]];
-      for(const vein of veins){ctx.beginPath();ctx.moveTo(vein[0][0],vein[0][1]);for(let j=1;j<vein.length;j++)ctx.lineTo(vein[j][0],vein[j][1]);ctx.stroke();}
-      ctx.fillStyle="rgba(255,225,228,.72)";ctx.beginPath();ctx.ellipse(-17,-25,10,4,-.65,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle="#A90020";ctx.lineWidth=5;
-      [[-28,22,15],[0,43,20],[27,24,13]].forEach(([x,y,len])=>{ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+3,y+len*.45,x+1,y+len);ctx.stroke();});
+      for(let i=0;i<radii.length;i++){
+        const a=-Math.PI/2+i*Math.PI*2/radii.length;
+        const x=Math.cos(a)*radii[i],y=Math.sin(a)*radii[i];
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.closePath();
+      const core=ctx.createRadialGradient(-17,-22,3,3,5,67);
+      core.addColorStop(0,"#FFB0B8");
+      core.addColorStop(.18,"#FF5268");
+      core.addColorStop(.52,"#E5092D");
+      core.addColorStop(.82,"#A90020");
+      core.addColorStop(1,"#47000D");
+      ctx.fillStyle=core;
+      ctx.fill();
+      ctx.strokeStyle="#FF7182";
+      ctx.lineWidth=2.5;
+      ctx.stroke();
+
+      // Facetas internas limpas, como placas comprimidas em torno do núcleo.
+      ctx.shadowBlur=0;
+      ctx.lineJoin="round";
+      ctx.strokeStyle="rgba(70,0,13,.72)";
+      ctx.lineWidth=2.2;
+      const seams=[
+        [[0,-43],[16,-23],[11,-3],[28,13]],
+        [[-43,-3],[-21,-10],[-5,4],[3,31]],
+        [[40,-7],[20,2],[11,22],[0,43]]
+      ];
+      for(const line of seams){
+        ctx.beginPath();
+        ctx.moveTo(line[0][0],line[0][1]);
+        for(let j=1;j<line.length;j++)ctx.lineTo(line[j][0],line[j][1]);
+        ctx.stroke();
+      }
+
+      // Brilho concentrado no topo para dar volume, sem transformar em esfera lisa.
+      ctx.fillStyle="rgba(255,232,235,.78)";
+      ctx.beginPath();
+      ctx.ellipse(-18,-29,11,4,-.55,0,Math.PI*2);
+      ctx.fill();
+
+      // Sangue escorre apenas pela base do núcleo.
+      ctx.strokeStyle="#8F001A";
+      ctx.lineWidth=5;
+      ctx.lineCap="round";
+      const drips=[[-25,43,13],[1,48,21],[25,40,15]];
+      for(const [x,y,len] of drips){
+        ctx.beginPath();
+        ctx.moveTo(x,y);
+        ctx.quadraticCurveTo(x+2,y+len*.45,x+1,y+len);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
