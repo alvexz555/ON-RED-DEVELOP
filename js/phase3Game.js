@@ -82,7 +82,7 @@
     bonusPingPongTimer:rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval),
     electricCooldown:0,lightningEffects:[],damageLock:0,
     playerScale:1,effectMessage:"",effectMessageTimer:0,
-    driftTimer:0,driftCooldown:0,driftUsed:false,moveDirX:0,moveDirY:0,
+    driftTimer:0,driftCooldown:0,driftUsed:false,moveDirX:0,moveDirY:0,playerVx:0,playerVy:0,
     bossExplosion:0,joystick:null,joyPointer:null
   };
   function showScreen(element){
@@ -492,6 +492,12 @@
     else burst(state.x,state.y,"#FF3040");
     return true;
   }
+  function distanceToSegmentFromOrigin(ax,ay,bx,by){
+    const dx=bx-ax,dy=by-ay,lengthSq=dx*dx+dy*dy;
+    if(lengthSq<=.0001)return Math.hypot(ax,ay);
+    const t=clamp(-(ax*dx+ay*dy)/lengthSq,0,1);
+    return Math.hypot(ax+dx*t,ay+dy*t);
+  }
   function update(dt){
     if(state.paused||state.over||state.victory)return;
     if(window.ONREDModeManager?.getHeldKeys){
@@ -516,14 +522,17 @@
     let my=(keys.has("ArrowDown")||keys.has("KeyS")?1:0)-(keys.has("ArrowUp")||keys.has("KeyW")?1:0);
     if(state.joystick){mx=state.joystick.x;my=state.joystick.y;}
     const len=Math.hypot(mx,my)||1;
-    const hasMoveInput=Math.hypot(mx,my)>.2;
+    const inputMagnitude=Math.hypot(mx,my);
+    const hasMoveInput=inputMagnitude>.2;
+    const previousPlayerX=state.x,previousPlayerY=state.y;
     state.driftTimer=Math.max(0,state.driftTimer-dt);
     state.driftCooldown=Math.max(0,state.driftCooldown-dt);
     // Curva brusca em movimento rápido abre uma janela curta de esquiva.
-    if(hasMoveInput&&state.suction<=0&&state.freeze<=0&&T.playerSpeed>=190){
+    if(hasMoveInput&&inputMagnitude>=.72&&state.suction<=0&&state.freeze<=0){
       const dirX=mx/len,dirY=my/len;
       const previousLength=Math.hypot(state.moveDirX,state.moveDirY);
-      if(previousLength>.5&&state.driftCooldown<=0){
+      const actualSpeed=Math.hypot(state.playerVx,state.playerVy);
+      if(previousLength>.5&&actualSpeed>=T.playerSpeed*.72&&state.driftCooldown<=0){
         const directionDot=dirX*state.moveDirX+dirY*state.moveDirY;
         if(directionDot<.35){
           state.driftTimer=.22;
@@ -549,6 +558,7 @@
     }
     state.x=clamp(state.x, getPlayerRadius(),state.w-getPlayerRadius());
     state.y=clamp(state.y, getPlayerRadius()+22,state.h-getPlayerRadius());
+    if(dt>0){state.playerVx=(state.x-previousPlayerX)/dt;state.playerVy=(state.y-previousPlayerY)/dt;}
     if(state.emitter){
       const e=state.emitter;e.timer-=dt;
       const pressure=getPressure();
@@ -703,6 +713,7 @@
       }
       for(let i=0;i<state.minions.length;i++){
         const m=state.minions[i];
+        const previousMinionX=m.x,previousMinionY=m.y;
         m.hitLock=Math.max(0,m.hitLock-dt);
         m.driftPassLock=Math.max(0,(m.driftPassLock||0)-dt);
         m.stun=Math.max(0,(m.stun||0)-dt);
@@ -749,7 +760,11 @@
         m.vx=steerX/steerLength*speed;m.vy=steerY/steerLength*speed;
         m.x+=m.vx*dt;m.y+=m.vy*dt;
         m.x=clamp(m.x,12,state.w-12);m.y=clamp(m.y,12,state.h-12);
-        if(Math.hypot(state.x-m.x,state.y-m.y)<getPlayerRadius()+m.r){
+        const relativeStartX=previousPlayerX-previousMinionX;
+        const relativeStartY=previousPlayerY-previousMinionY;
+        const relativeEndX=state.x-m.x,relativeEndY=state.y-m.y;
+        const sweptDistance=distanceToSegmentFromOrigin(relativeStartX,relativeStartY,relativeEndX,relativeEndY);
+        if(sweptDistance<getPlayerRadius()+m.r){
           if(state.driftTimer>0&&!state.driftUsed){
             // Uma curva bem executada atravessa a rota de um quadrado sem dano.
             state.driftUsed=true;
@@ -1021,7 +1036,7 @@
         ?(Number(localStorage.getItem("onRedTrainingPhase3Best")||0)||0)
         :(window.ONREDModeManager?.getClassicBest?.()||0);
     }catch(_){}
-    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,revivesUsed:0,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,emitterDelay:-1,safeZone:null,safeZoneTimer:.35,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),bonusPingPongTimer:rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,playerScale:1,effectMessage:"",effectMessageTimer:0,driftTimer:0,driftCooldown:0,driftUsed:false,moveDirX:0,moveDirY:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
+    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,revivesUsed:0,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,emitterDelay:-1,safeZone:null,safeZoneTimer:.35,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),bonusPingPongTimer:rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,playerScale:1,effectMessage:"",effectMessageTimer:0,driftTimer:0,driftCooldown:0,driftUsed:false,moveDirX:0,moveDirY:0,playerVx:0,playerVy:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
     hideAllScreens();
     if(ui.mainMenu)ui.mainMenu.classList.add("hidden");
     if(ui.pauseButton)ui.pauseButton.style.display="flex";
