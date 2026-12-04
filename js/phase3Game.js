@@ -119,8 +119,6 @@
         ?window.ONREDModeManager.getClassicBest():state.best;
       ui.bestScoreGameOver.textContent=String(best).padStart(6,"0");
     }
-    if(ui.reviveButton)ui.reviveButton.hidden=true;
-    if(ui.reviveUnavailable)ui.reviveUnavailable.hidden=true;
     showScreen(ui.gameOverScreen);
     if(window.ONREDAudio){
       window.ONREDAudio.stopMusic();
