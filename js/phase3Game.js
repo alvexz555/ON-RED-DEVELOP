@@ -33,7 +33,8 @@
     zoneRadius: 54, suctionDamagePerSecond: 5, suctionDamageInterval: 1, suctionPullMinSpeed: 240, suctionPullMaxSpeed: 620, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
     safeZoneHalfSize: 122, safeZoneLifeDrainInterval: 1, safeZoneWarning: .45, safeZoneCollapseInterval: .58, safeZoneRespawnDelay: .55,
     minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 33, minionClearRespawnDelay: 15,
-    minionSeparation: 30, minionSeparationForce: 1.65,
+    minionSeparation: 54, minionSeparationForce: 2.05,
+    minionApproachSpeed: 108, minionSurroundDuration: 5.5,
     minionInterceptSpeed: 175, minionWindup: .7, minionChargeSpeed: 470,
     minionChargeCooldown: 3.2,
     mergeHeal: 25, mergeScore: 1000, mergeInterval: 7, mergeLifetime: 13,
@@ -252,7 +253,7 @@
   function createMinion(x,y,index=state.minionsSpawned){
     const type=index%3===0?"chaser":index%3===1?"interceptor":"charger";
     return {x,y,vx:0,vy:0,r:12,type,dash:rand(1.4,3),hitLock:0,stun:0,
-      windup:0,chargeCooldown:rand(1.8,T.minionChargeCooldown),electrified:false};
+      windup:0,chargeCooldown:rand(1.8,T.minionChargeCooldown),attackDelay:rand(.25,1.45),electrified:false};
   }
   function spawnMinion(){
     if(!state.boss||state.minions.length>=T.minionLimit)return;
@@ -391,7 +392,7 @@
     state.emitter=null;state.safeZone=null;state.zones=[];
     state.boss={x:state.w/2,y:state.h/2,r:Math.min(66,Math.min(state.w,state.h)*.16),
       hp:T.bossHP,max:T.bossHP,angle:0,orbit:0,idleTimer:0};
-    state.minions=[];state.minionsSpawned=0;state.minionRespawnTimer=0;state.minionWavePending=true;state.minionWaveReady=false;state.spawnTimer=.6;
+    state.minions=[];state.minionsSpawned=0;state.minionRespawnTimer=0;state.minionWavePending=true;state.minionWaveReady=false;state.spawnTimer=.6;state.minionSurroundTimer=T.minionSurroundDuration;
     state.pingPong=null;state.pingPongTimer=rand(T.pingPongMinInterval,T.pingPongMaxInterval);
     state.bonusPingPongTimer=rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval);
     if(window.ONREDAudio)window.ONREDAudio.playMusic("boss");
@@ -571,6 +572,8 @@
       }else state.suctionDamageTimer=0;
     } else {
       const b=state.boss;b.orbit+=dt*1.3;b.idleTimer+=dt;if(b.idleTimer>=T.bossRegenDelay)b.hp=Math.min(b.max,b.hp+T.bossRegenPerSecond*dt);
+      state.minionSurroundTimer=Math.max(0,(state.minionSurroundTimer||0)-dt);
+      const minionCombatReady=state.minionSurroundTimer<=0;
       const bossDx=state.x-b.x,bossDy=state.y-b.y,bossDistance=Math.hypot(bossDx,bossDy)||1;
       const bossContact=b.r+getPlayerRadius();
       if(bossDistance<bossContact){
@@ -607,15 +610,16 @@
         const m=state.minions[i];
         m.hitLock=Math.max(0,m.hitLock-dt);
         m.stun=Math.max(0,(m.stun||0)-dt);
+        m.attackDelay=Math.max(0,(m.attackDelay||0)-dt);
         if(m.stun>0){m.vx=0;m.vy=0;continue;}
         m.dash-=dt;
         const dx=state.x-m.x,dy=state.y-m.y,d=Math.hypot(dx,dy)||1;
-        let targetX=state.x,targetY=state.y,speed=T.minionSpeed;
-        if(m.type==="interceptor"){
+        let targetX=state.x,targetY=state.y,speed=minionCombatReady?T.minionSpeed:T.minionApproachSpeed;
+        if(m.type==="interceptor"&&minionCombatReady){
           const lead=Math.min(.55,d/Math.max(1,T.minionInterceptSpeed));
           targetX+=mx*T.playerSpeed*lead;targetY+=my*T.playerSpeed*lead;
           speed=T.minionInterceptSpeed;
-        }else if(m.type==="charger"){
+        }else if(m.type==="charger"&&minionCombatReady){
           m.chargeCooldown-=dt;
           if(m.windup>0){
             m.windup-=dt;
@@ -627,10 +631,12 @@
             m.windup=T.minionWindup;
           }
           if(m.dash>0)m.dash-=dt;
-        }else{
-          if(m.dash<=0&&d<220)m.dash=rand(1.8,3.1);
+        }else if(m.type==="chaser"&&minionCombatReady){
+          if(m.dash<=0&&d<220&&m.attackDelay<=0){m.dash=rand(1.8,3.1);m.attackDelay=rand(.8,1.7);}
           speed=m.dash<=0?T.minionDashSpeed:T.minionSpeed;
         }
+        if(!minionCombatReady){speed=T.minionApproachSpeed;m.windup=0;m.dash=Math.max(0,m.dash);}
+        else if(m.attackDelay>0&&m.type!=="chaser"){speed=Math.min(speed,T.minionSpeed*.78);if(m.type==="charger")m.windup=0;}
         const tx=targetX-m.x,ty=targetY-m.y,td=Math.hypot(tx,ty)||1;
         // Pursuit plus local separation: they flank instead of occupying the same point.
         let sepX=0,sepY=0;
