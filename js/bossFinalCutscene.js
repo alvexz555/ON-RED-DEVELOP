@@ -60,10 +60,12 @@
     // o hexágono perde placas, em vez de surgirem em blocos separados.
     const morphHits=[4050,4520,4990,5460,5930,8350];
     const hitProgress=morphHits.reduce((n,at)=>n+(t>=at?1:0),0);
-    const hexFade=smooth(hitProgress/5.8);
-    const sawForm=smooth((hitProgress-.15)/2.15)*(1-smooth((hitProgress-2.5)/1.5));
-    const squareForm=smooth((hitProgress-1.8)/2.1)*(1-smooth((hitProgress-4.5)/1.5));
-    const redForm=smooth((hitProgress-4.5)/1.5);
+    // Após os cinco impactos, os fragmentos azuis se reorganizam:
+    // serra -> quadrado. O raio final converte o quadrado no núcleo vermelho.
+    const blueMorphIn=smooth((t-5900)/550);
+    const morphToSquare=smooth((t-6900)/850);
+    const blueMorphOut=smooth((t-8250)/350);
+    const redForm=smooth((t-8350)/500);
     const redCore=smooth((t-7350)/700);
     const newForm=smooth((t-9700)/1300);
 
@@ -84,7 +86,7 @@
       const hitAt=hitIndex>=0?minionHitTimes[hitIndex]:Infinity;
       const gone=hitIndex>=0&&t>=hitAt+115;
       if(!gone){
-        ctx.globalAlpha=(1-bossFade)*(1-hexFade);
+        ctx.globalAlpha=1-bossFade;
         ctx.beginPath();ctx.moveTo(0,0);
         ctx.lineTo(Math.cos(a1)*bossR,Math.sin(a1)*bossR);
         ctx.lineTo(Math.cos(a2)*bossR,Math.sin(a2)*bossR);
@@ -109,7 +111,7 @@
         const drift= smooth(p);
         ctx.save();ctx.translate(startX+Math.cos(mid)*drift*92,startY+Math.sin(mid)*drift*92+drift*drift*42);
         ctx.rotate(drift*(hitIndex%2?1:-1)*1.8);
-        ctx.globalAlpha=(1-bossFade)*(1-hexFade)*(1-p);
+        ctx.globalAlpha=(1-bossFade)*(1-p);
         ctx.fillStyle="#168BFF";ctx.strokeStyle="#B8E9FF";ctx.lineWidth=2;
         ctx.beginPath();ctx.moveTo(0,0);
         ctx.lineTo(Math.cos(a1-mid)*27,Math.sin(a1-mid)*27);
@@ -122,50 +124,66 @@
     ctx.shadowBlur=0;
     ctx.restore();
 
-    // Metamorfose regressiva: hexágono -> serra -> quadrado -> núcleo vermelho.
-    // Cada forma herda a energia e os fragmentos da anterior, sem corte seco.
-    if(t>=4050&&t<8500){
-      const formAlpha=clamp(Math.max(sawForm,squareForm),0,1);
-      ctx.save();ctx.globalAlpha=formAlpha*(1-bossFade);
-      if(sawForm>0.01){
-        const spin=t*.0018,outer=75,inner=61,teeth=12;
-        ctx.save();ctx.rotate(spin);
-        ctx.shadowColor="#168BFF";ctx.shadowBlur=22;
-        ctx.beginPath();
-        for(let i=0;i<teeth*2;i++){
-          const a=i*Math.PI/(teeth);
-          const r=i%2===0?outer:inner;
-          const x=Math.cos(a)*r,y=Math.sin(a)*r;
-          if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-        }
-        ctx.closePath();
-        const sawGrad=ctx.createRadialGradient(-15,-18,5,0,0,outer);
-        sawGrad.addColorStop(0,"#B8E9FF");sawGrad.addColorStop(.35,"#168BFF");sawGrad.addColorStop(1,"#07509B");
-        ctx.fillStyle=sawGrad;ctx.fill();ctx.strokeStyle="#A8DEFF";ctx.lineWidth=3;ctx.stroke();
-        ctx.shadowBlur=0;ctx.beginPath();ctx.arc(0,0,27,0,Math.PI*2);
-        ctx.fillStyle="#071321";ctx.fill();ctx.strokeStyle="#8CCBFF";ctx.lineWidth=4;ctx.stroke();
-        ctx.restore();
+    // A mesma silhueta azul muda de serra para quadrado.
+    // Não desenhamos dois Bosses um sobre o outro: os 24 vértices são interpolados.
+    if(blueMorphIn>0.001&&blueMorphOut<0.999){
+      const points=[];
+      const squareSide=74;
+      for(let i=0;i<24;i++){
+        const angle=-Math.PI/2+i*Math.PI*2/24;
+        const sawRadius=i%2===0?75:61;
+        const sawX=Math.cos(angle)*sawRadius;
+        const sawY=Math.sin(angle)*sawRadius;
+
+        const edgePos=i/24*4;
+        const edge=Math.floor(edgePos);
+        const u=edgePos-edge;
+        let squareX=0,squareY=0;
+        if(edge===0){squareX=-squareSide+2*squareSide*u;squareY=-squareSide;}
+        else if(edge===1){squareX=squareSide;squareY=-squareSide+2*squareSide*u;}
+        else if(edge===2){squareX=squareSide-2*squareSide*u;squareY=squareSide;}
+        else{squareX=-squareSide;squareY=squareSide-2*squareSide*u;}
+
+        points.push({
+          x:mix(sawX,squareX,morphToSquare),
+          y:mix(sawY,squareY,morphToSquare)
+        });
       }
-      if(squareForm>0.01){
-        const a=squareForm;
-        ctx.save();ctx.globalAlpha=a*(1-redForm)*(1-bossFade);ctx.rotate(.12+Math.sin(t*.001)*.035);
-        ctx.shadowColor="#168BFF";ctx.shadowBlur=20;
-        const side=74;
-        ctx.fillStyle="#168BFF";ctx.strokeStyle="#A8DEFF";ctx.lineWidth=4;
-        ctx.beginPath();ctx.moveTo(-side,-side);ctx.lineTo(side,-side);ctx.lineTo(side,side);ctx.lineTo(-side,side);ctx.closePath();
-        ctx.fill();ctx.stroke();
-        // As pontas se soltam progressivamente, deixando o quadrado incompleto.
-        const chip=smooth((t-7100)/600);
-        ctx.globalCompositeOperation="destination-out";
-        for(let i=0;i<4;i++){
-          const a0=i*Math.PI/2+Math.PI/4;
-          ctx.beginPath();ctx.arc(Math.cos(a0)*side*.92,Math.sin(a0)*side*.92,chip*24,0,Math.PI*2);ctx.fill();
-        }
-        ctx.globalCompositeOperation="source-over";
-        ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha=blueMorphIn*(1-blueMorphOut);
+      ctx.rotate(t*.00075*(1-morphToSquare));
+      ctx.shadowColor="#168BFF";
+      ctx.shadowBlur=22;
+      ctx.beginPath();
+      points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+      ctx.closePath();
+      const blueGrad=ctx.createRadialGradient(-15,-18,5,0,0,82);
+      blueGrad.addColorStop(0,"#B8E9FF");
+      blueGrad.addColorStop(.35,"#168BFF");
+      blueGrad.addColorStop(1,"#07509B");
+      ctx.fillStyle=blueGrad;
+      ctx.fill();
+      ctx.strokeStyle="#A8DEFF";
+      ctx.lineWidth=3;
+      ctx.stroke();
+
+      // O eixo central da serra some conforme o formato quadrado se fecha.
+      const hubAlpha=1-morphToSquare;
+      if(hubAlpha>.01){
+        ctx.globalAlpha=blueMorphIn*(1-blueMorphOut)*hubAlpha;
+        ctx.shadowBlur=0;
+        ctx.beginPath();
+        ctx.arc(0,0,27,0,Math.PI*2);
+        ctx.fillStyle="#071321";
+        ctx.fill();
+        ctx.strokeStyle="#8CCBFF";
+        ctx.lineWidth=4;
+        ctx.stroke();
       }
       ctx.restore();
     }
+
     // O núcleo final nasce do quadrado: primeiro os quatro cantos se soltam,
     // depois a energia vermelha fecha uma esfera facetada. Sem massa amorfa ou veios aleatórios.
     if(redForm>0.001){
