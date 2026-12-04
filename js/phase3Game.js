@@ -480,7 +480,7 @@
     const carriedTouch=window.ONREDModeManager?.getTouchVector?window.ONREDModeManager.getTouchVector():null;
     if(!state.joystick&&carriedTouch)state.joystick={x:carriedTouch.x,y:carriedTouch.y,carried:true};
     else if(state.joystick?.carried&&!carriedTouch)state.joystick=null;
-    state.time+=dt;state.score+=dt*100;
+    state.time+=dt;state.score+=dt*100;if(window.ONREDModeManager?.updateLiveRunScore)window.ONREDModeManager.updateLiveRunScore(state.score);
     state.teleport=Math.max(0,state.teleport-dt);
     state.invuln=Math.max(0,state.invuln-dt);
     state.damageLock=Math.max(0,state.damageLock-dt);
