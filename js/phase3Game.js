@@ -345,19 +345,34 @@
     for(const index of indices){const removed=state.minions.splice(index,1)[0];if(removed)burst(removed.x,removed.y,"#FFFFFF");}
     setRandomEffectMessage("ULTRA KILL · ATÉ 3 QUADRADOS ELIMINADOS");
   }
+  // Pontos de ajuda nunca podem nascer sobre inimigos ou outros objetos.
+  function findClearPickupPoint(radius,minPlayerDistance,marginX=42,marginY=80){
+    const minX=Math.min(marginX,state.w/2),maxX=Math.max(state.w-marginX,state.w/2);
+    const minY=Math.min(marginY,state.h/2),maxY=Math.max(state.h-marginY,state.h/2);
+    for(let attempt=0;attempt<100;attempt++){
+      const x=rand(minX,maxX),y=rand(minY,maxY);
+      if(Math.hypot(x-state.x,y-state.y)<minPlayerDistance)continue;
+      if(state.boss&&Math.hypot(x-state.boss.x,y-state.boss.y)<state.boss.r+radius+20)continue;
+      if(state.minions.some(m=>Math.hypot(x-m.x,y-m.y)<m.r+radius+18))continue;
+      if(state.merges.some(o=>Math.hypot(x-o.x,y-o.y)<o.r+radius+14))continue;
+      if(state.zones.some(z=>Math.hypot(x-z.x,y-z.y)<z.r+radius+10))continue;
+      return {x,y};
+    }
+    return null;
+  }
   function spawnMerge(){
-    const margin=42;
-    state.merges.push({x:rand(margin,Math.max(margin,state.w-margin)),y:rand(90,Math.max(90,state.h-70)),r:9,life:T.mergeLifetime,pulse:rand(0,6.28)});
+    const radius=9,p=findClearPickupPoint(radius,90,42,90);
+    if(!p)return false;
+    state.merges.push({x:p.x,y:p.y,r:radius,life:T.mergeLifetime,pulse:rand(0,6.28)});
     if(state.merges.length>3)state.merges.shift();
+    return true;
   }
   function spawnPingPong(isBonus=false){
     if(!state.boss||state.pingPong||state.minions.length===0)return false;
-    let x=rand(35,state.w-35),y=rand(80,state.h-80);
-    const minDistance=isBonus?T.bonusPingPongMinDistance:100;
-    for(let i=0;i<40&&Math.hypot(x-state.x,y-state.y)<minDistance;i++){
-      x=rand(35,state.w-35);y=rand(80,state.h-80);
-    }
-    state.pingPong={x,y,vx:0,vy:0,r:10,life:isBonus?T.bonusPingPongLifetime:T.pingPongLifetime,launched:false,bonus:isBonus};
+    const radius=10,minDistance=isBonus?T.bonusPingPongMinDistance:100;
+    const p=findClearPickupPoint(radius,minDistance,35,80);
+    if(!p)return false;
+    state.pingPong={x:p.x,y:p.y,vx:0,vy:0,r:radius,life:isBonus?T.bonusPingPongLifetime:T.pingPongLifetime,launched:false,bonus:isBonus};
     return true;
   }
   function electricStrike(){
@@ -377,7 +392,7 @@
   }
   function updateMerges(dt){
     state.mergeTimer-=dt;
-    if(state.mergeTimer<=0){spawnMerge();state.mergeTimer=T.mergeInterval;}
+    if(state.mergeTimer<=0){state.mergeTimer=spawnMerge()?T.mergeInterval:1.5;}
     for(const orb of state.merges){
       orb.life-=dt;orb.pulse+=dt*3.2;
       if(Math.hypot(state.x-orb.x,state.y-orb.y)<orb.r+getPlayerRadius()){
