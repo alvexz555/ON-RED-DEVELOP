@@ -107,14 +107,8 @@
         ctx.restore();
       }
     }
-    // Contorno externo preserva a leitura do Boss original enquanto as placas caem.
+    // As bordas das placas quebradas também desaparecem: nada de hexágono fantasma.
     ctx.shadowBlur=0;
-    ctx.strokeStyle="#8CCBFF";ctx.lineWidth=2;ctx.beginPath();
-    for(let i=0;i<6;i++){
-      const a=Math.PI/6+i*Math.PI/3,x=Math.cos(a)*bossR,y=Math.sin(a)*bossR;
-      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-    }
-    ctx.closePath();ctx.stroke();
     ctx.restore();
 
     // Quatro quadrados orbitais reais: pequenos, azul-claro, colados à órbita do Boss.
