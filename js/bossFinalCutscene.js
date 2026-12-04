@@ -56,10 +56,14 @@
     const cracks=smooth((t-1000)/1600);
     // O raio final destrói a última placa e apaga o corpo azul por completo.
     const bossFade=smooth((t-8250)/650);
-    const hexFade=smooth((t-6000)/320);
-    const sawForm=smooth((t-5900)/420)*(1-smooth((t-6850)/360));
-    const squareForm=smooth((t-6600)/380)*(1-smooth((t-7700)/380));
-    const redForm=smooth((t-7480)/620);
+    // Cada impacto avança a metamorfose. As formas se sobrepõem enquanto
+    // o hexágono perde placas, em vez de surgirem em blocos separados.
+    const morphHits=[4050,4520,4990,5460,5930,8350];
+    const hitProgress=morphHits.reduce((n,at)=>n+(t>=at?1:0),0);
+    const hexFade=smooth(hitProgress/5.8);
+    const sawForm=smooth((hitProgress-.15)/2.15)*(1-smooth((hitProgress-2.5)/1.5));
+    const squareForm=smooth((hitProgress-1.8)/2.1)*(1-smooth((hitProgress-4.5)/1.5));
+    const redForm=smooth((hitProgress-3.5)/2.5);
     const redCore=smooth((t-7350)/700);
     const newForm=smooth((t-9700)/1300);
 
@@ -72,7 +76,7 @@
     // Cada investida de Minion arranca uma das seis placas do hexágono.
     // As placas somem do corpo no impacto e caem como fragmentos físicos.
     // Cinco placas caem com os Minions; a sexta é destruída pelo raio do jogador.
-    const minionHitTimes=[4050,4520,4990,5460,5930,8350];
+    const minionHitTimes=morphHits;
     for(let i=0;i<6;i++){
       const a1=Math.PI/6+i*Math.PI/3;
       const a2=Math.PI/6+(i+1)*Math.PI/3;
@@ -120,10 +124,10 @@
 
     // Metamorfose regressiva: hexágono -> serra -> quadrado -> núcleo vermelho.
     // Cada forma herda a energia e os fragmentos da anterior, sem corte seco.
-    if(t>=5850&&t<8100){
+    if(t>=4050&&t<8500){
       const formAlpha=clamp(Math.max(sawForm,squareForm),0,1);
       ctx.save();ctx.globalAlpha=formAlpha*(1-bossFade);
-      if(t<6900){
+      if(sawForm>0.01){
         const spin=t*.0018,outer=75,inner=61,teeth=12;
         ctx.save();ctx.rotate(spin);
         ctx.shadowColor="#168BFF";ctx.shadowBlur=22;
@@ -142,7 +146,7 @@
         ctx.fillStyle="#071321";ctx.fill();ctx.strokeStyle="#8CCBFF";ctx.lineWidth=4;ctx.stroke();
         ctx.restore();
       }
-      if(t>=6600){
+      if(squareForm>0.01){
         const a=squareForm;
         ctx.save();ctx.globalAlpha=a*(1-bossFade);ctx.rotate(.12+Math.sin(t*.001)*.035);
         ctx.shadowColor="#168BFF";ctx.shadowBlur=20;
@@ -162,7 +166,7 @@
       }
       ctx.restore();
     }
-    if(t>=7480){
+    if(redForm>0.01){
       const f=redForm;
       ctx.save();ctx.globalAlpha=f;
       const pulse=1+Math.sin(t*.009)*.035;
