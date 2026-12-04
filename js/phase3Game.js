@@ -31,6 +31,7 @@
     emitterInterval: 6, emitterWarning: .9, emitterActive: 3.2,
     emitterMinSpeed: .55, emitterMaxSpeed: 1.2, emitterSpeedChangeMin: .9, emitterSpeedChangeMax: 1.8, emitterSurpriseChance: .16, emitterSurpriseMultiplier: 2.15, emitterSurpriseDuration: .72,
     zoneRadius: 54, suctionDamagePerSecond: 5, suctionDamageInterval: 1, suctionPullMinSpeed: 240, suctionPullMaxSpeed: 620, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
+    safeZoneRadius: 68, safeZoneDamagePerSecond: 12, safeZoneDamageInterval: .65, safeZoneWarning: 1.05, safeZoneRespawnDelay: .55,
     minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 33, minionClearRespawnDelay: 15,
     minionSeparation: 30, minionSeparationForce: 1.65,
     minionInterceptSpeed: 175, minionWindup: .7, minionChargeSpeed: 470,
@@ -68,7 +69,7 @@
   const state = {
     active:false, paused:false, over:false, victory:false, gameOverShown:false, last:0, time:0,
     w:0,h:0,x:0,y:0,hp:T.maxHP,lives:T.maxLives,score:0,best:0,teleport:0,invuln:0,
-    emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,
+    emitter:null,emitterTimer:2,safeZone:null,safeZoneTimer:.35,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,
     merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,
     freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,minionWavePending:false,minionWaveReady:false,boss:null,spawnTimer:0,
     pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),
@@ -211,6 +212,41 @@
     }
     return false;
   }
+  function spawnSafeZone(){
+    const margin=T.safeZoneRadius+18;
+    const minDistance=T.safeZoneRadius*1.65;
+    const maxDistance=Math.min(330,Math.hypot(state.w,state.h)*.48);
+    let selected=null;
+    let selectedDistance=0;
+    for(let attempt=0;attempt<70;attempt++){
+      const x=rand(margin,Math.max(margin,state.w-margin));
+      const y=rand(margin+18,Math.max(margin+18,state.h-margin));
+      const distance=Math.hypot(x-state.x,y-state.y);
+      const clearOfSuction=state.zones.every(z=>Math.hypot(x-z.x,y-z.y)>z.r+T.safeZoneRadius+18);
+      if(distance>=minDistance&&distance<=maxDistance&&clearOfSuction){
+        selected={x,y};
+        break;
+      }
+      if(clearOfSuction&&distance>selectedDistance&&distance<=maxDistance){
+        selected={x,y};
+        selectedDistance=distance;
+      }
+    }
+    if(!selected){
+      const angle=rand(0,Math.PI*2),distance=175;
+      selected={
+        x:clamp(state.x+Math.cos(angle)*distance,margin,state.w-margin),
+        y:clamp(state.y+Math.sin(angle)*distance,margin,state.h-margin)
+      };
+    }
+    state.safeZone={
+      x:selected.x,y:selected.y,r:T.safeZoneRadius,
+      pulse:rand(0,6.28),rotation:rand(0,Math.PI*2),
+      spin:Math.random()<.5?-1:1,
+      warning:T.safeZoneWarning,damageTimer:0,active:false
+    };
+    return true;
+  }
   function createMinion(x,y,index=state.minionsSpawned){
     const type=index%3===0?"chaser":index%3===1?"interceptor":"charger";
     return {x,y,vx:0,vy:0,r:12,type,dash:rand(1.4,3),hitLock:0,stun:0,
@@ -352,7 +388,7 @@
     if(ball.life<=0||ball.x<-20||ball.x>state.w+20||ball.y<-20||ball.y>state.h+20)state.pingPong=null;
   }
   function startBoss(){
-    state.emitter=null;state.zones=[];
+    state.emitter=null;state.safeZone=null;state.zones=[];
     state.boss={x:state.w/2,y:state.h/2,r:Math.min(66,Math.min(state.w,state.h)*.16),
       hp:T.bossHP,max:T.bossHP,angle:0,orbit:0,idleTimer:0};
     state.minions=[];state.minionsSpawned=0;state.minionRespawnTimer=0;state.minionWavePending=true;state.minionWaveReady=false;state.spawnTimer=.6;
@@ -472,12 +508,40 @@
       if(state.emitterTimer<=0){
         const pressure=getPressure();
         const speedScale=1+pressure*.35;
+        state.safeZone=null;state.safeZoneTimer=T.safeZoneRespawnDelay;
         state.emitter={x:state.w/2,y:state.h/2,angle:rand(0,6),spin:Math.random()<.5?-1:1,
           speed:rand(.65,.95)*speedScale,targetSpeed:rand(.65,.95)*speedScale,
           speedTimer:rand(1.5-pressure*.5,2.2-pressure*.5),surpriseTimer:rand(3.5,6),
           surpriseActive:0,surpriseSpeed:0,phase:"warning",timer:.9-pressure*.12};
         state.emitterTimer=6-pressure*1.2;
       }
+    }
+    // A zona segura ocupa somente o intervalo sem emissor: tanto o aviso
+    // quanto o feixe dos lasers suspendem esta mecânica.
+    if(!state.boss&&!state.emitter){
+      if(!state.safeZone){
+        state.safeZoneTimer-=dt;
+        if(state.safeZoneTimer<=0)spawnSafeZone();
+      }else{
+        const safe=state.safeZone;
+        safe.pulse+=dt*3;
+        safe.rotation+=dt*1.8*safe.spin;
+        if(safe.warning>0){
+          safe.warning=Math.max(0,safe.warning-dt);
+          if(safe.warning===0)safe.active=true;
+        }else if(safe.active&&Math.hypot(state.x-safe.x,state.y-safe.y)>safe.r-getPlayerRadius()){
+          safe.damageTimer+=dt;
+          while(safe.damageTimer>=T.safeZoneDamageInterval){
+            damage(T.safeZoneDamagePerSecond*T.safeZoneDamageInterval);
+            safe.damageTimer-=T.safeZoneDamageInterval;
+          }
+        }else{
+          safe.damageTimer=0;
+        }
+      }
+    }else{
+      state.safeZone=null;
+      state.safeZoneTimer=T.safeZoneRespawnDelay;
     }
     if(!state.boss){
       state.zoneTimer-=dt;
@@ -665,6 +729,27 @@
     ctx.shadowBlur=0;ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
     ctx.restore();
   }
+  function drawSafeZone(z){
+    // Reaproveita o visual espiralado da sucção, mas sem qualquer força ou captura.
+    drawSuctionZone({...z,life:1,maxLife:1});
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(z.x,z.y,z.r+10,0,Math.PI*2);
+    ctx.setLineDash(z.warning>0?[5,6]:[]);
+    ctx.strokeStyle=z.warning>0?"rgba(140,203,255,.9)":"rgba(230,250,255,.95)";
+    ctx.lineWidth=2;
+    ctx.shadowColor="#168BFF";
+    ctx.shadowBlur=12;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle="#FFFFFF";
+    ctx.textAlign="center";
+    ctx.font="bold 10px Arial";
+    ctx.shadowColor="#168BFF";
+    ctx.shadowBlur=9;
+    ctx.fillText(z.warning>0?"ZONA SEGURA · "+z.warning.toFixed(1)+"s":"ZONA SEGURA",z.x,z.y-z.r-17);
+    ctx.restore();
+  }
   function drawMerge(orb) {
     const pulse = 1 + Math.sin(orb.pulse) * 0.12;
     const radius = orb.r * pulse;
@@ -739,6 +824,7 @@
       ctx.lineCap="butt";
     }
     for(const z of state.zones)drawSuctionZone(z);
+    if(state.safeZone)drawSafeZone(state.safeZone);
     state.merges.forEach(drawMerge);
     if(state.boss){
       const b=state.boss;polygon(b.x,b.y,b.r,6,Math.PI/6,"#168BFF","#8CCBFF");
