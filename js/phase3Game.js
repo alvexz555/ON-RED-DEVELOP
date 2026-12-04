@@ -41,7 +41,7 @@
     pingPongMinInterval: 16, pingPongMaxInterval: 22, pingPongSpeed: 560, pingPongLifetime: 12,
     bonusPingPongMinInterval: 8, bonusPingPongMaxInterval: 12, bonusPingPongLifetime: 2.4, bonusPingPongMinDistance: 165,
     electricCost: 1, electricDamage: 200, electricHitChance: .65, electricCooldown: 2.5,
-    bossHP: 2400, bossRegenDelay: 40, bossRegenPerSecond: 5, contactDamage: 25
+    bossHP: 2400, bossRegenDelay: 40, bossRegenPerSecond: 5, bossContactDamage: 40, bossOrbDamage: 10
   };
   const ui = {
     mainMenu: document.getElementById("mainMenu"),
@@ -619,12 +619,23 @@
       const b=state.boss;b.orbit+=dt*1.3;b.idleTimer+=dt;if(b.idleTimer>=T.bossRegenDelay)b.hp=Math.min(b.max,b.hp+T.bossRegenPerSecond*dt);
       state.minionSurroundTimer=Math.max(0,(state.minionSurroundTimer||0)-dt);
       const minionCombatReady=state.minionSurroundTimer<=0;
+      // As quatro cargas orbitais causam dano leve ao contato.
+      // A invulnerabilidade compartilhada impede dano repetido a cada frame.
+      for(let i=0;i<4;i++){
+        const angle=b.orbit+i*Math.PI/2;
+        const orbX=b.x+Math.cos(angle)*(b.r+20);
+        const orbY=b.y+Math.sin(angle)*(b.r+20);
+        if(Math.hypot(state.x-orbX,state.y-orbY)<getPlayerRadius()+11){
+          damage(T.bossOrbDamage);
+          break;
+        }
+      }
       const bossDx=state.x-b.x,bossDy=state.y-b.y,bossDistance=Math.hypot(bossDx,bossDy)||1;
       const bossContact=b.r+getPlayerRadius();
       if(bossDistance<bossContact){
+        damage(T.bossContactDamage);
         state.x=b.x+bossDx/bossDistance*(bossContact+1);
         state.y=b.y+bossDy/bossDistance*(bossContact+1);
-        /* O Boss não ataca: o contato apenas afasta o jogador. */
       }
       // Formações se renovam a cada 33s. Se o jogador eliminar todos,
       // recebe a recompensa e a próxima formação chega em 15s.
