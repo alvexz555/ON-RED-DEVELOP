@@ -97,7 +97,7 @@
     const available=state.revivesUsed<1;
     if(ui.reviveButton){
       ui.reviveButton.hidden=!available;
-      ui.reviveButton.textContent="REVIVER GRATUITAMENTE";
+      ui.reviveButton.innerHTML='REVIVER <span>↻</span>';
     }
     if(ui.reviveUnavailable){
       ui.reviveUnavailable.hidden=available;
