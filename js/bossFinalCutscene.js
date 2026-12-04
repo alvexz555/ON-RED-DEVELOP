@@ -5,7 +5,7 @@
   "use strict";
   let overlay=null,canvas=null,ctx=null,raf=0,startedAt=0;
   let width=0,height=0,dpr=1;
-  const DURATION=13200;
+  const DURATION=13800;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
   const mix=(a,b,t)=>a+(b-a)*t;
@@ -137,64 +137,130 @@
       ctx.restore();
     }
 
-    // Cinco Minions são inimigos separados. Interrompem a perseguição,
-    // se reposicionam e avançam juntos contra o corpo do Boss.
+    // Cinco Minions: movimento legível em três etapas.
+    // 1) interrompem a perseguição e recuam; 2) formam um arco; 3) investem
+    // um de cada vez em sequência, sem oscilar aleatoriamente nem atravessar o Boss.
+    const minionSlots=[-2,-1,0,1,2];
     for(let i=0;i<5;i++){
-      const a=i*Math.PI*2/5-.4;
-      let dist=190,ang=a;
-      if(t>1350&&t<2500)dist=mix(190,145,smooth((t-1350)/1150));
-      if(t>=2500&&t<6900){
-        const wave=smooth((t-2500)/700);
-        const returnWave=smooth((t-5900)/700);
-        dist=mix(145,112,wave);
-        if(t>5100)dist=mix(112,36,returnWave);
-      }
-      if(t>=6900)dist=112+Math.sin(t*.002+i)*5;
-      const x=Math.cos(ang)*dist,y=Math.sin(ang)*dist;
-      ctx.save();ctx.shadowColor="#58BFFF";ctx.shadowBlur=10;
+      const side=minionSlots[i];
+      const startA=-Math.PI/2+side*.27;
+      const retreatT=smooth((t-1350)/850);
+      const formationT=smooth((t-2200)/950);
+      const attackT=clamp((t-3400-i*470)/650,0,1);
+      const retreatR=mix(154,215,retreatT);
+      const formationA=mix(startA,-Math.PI/2+side*.34,formationT);
+      const attackA=-Math.PI/2+side*.24;
+      const attackR=mix(215,bossR+20,smooth(attackT));
+      let a=formationA,dist=retreatR;
+      if(t>=3400+i*470){a=attackA;dist=attackR;}
+      if(t>=6900){a=-Math.PI/2+side*.31;dist=148;}
+      const x=Math.cos(a)*dist,y=Math.sin(a)*dist;
+      ctx.save();
+      ctx.shadowColor="#58BFFF";ctx.shadowBlur=9;
       polygon(x,y,11,4,Math.PI/4,"#58BFFF","#FFFFFF",2);
       ctx.restore();
-      if(t>=5100&&t<6900){
-        const f=smooth((t-5100)/1800);
-        segment(x*.72,y*.72,Math.cos(a)*bossR*.82*f,Math.sin(a)*bossR*.82*f,"rgba(190,235,255,.72)",2);
+      // Rastro curto acompanha apenas a investida ativa.
+      if(t>=3400+i*470&&t<4050+i*470){
+        const p=clamp((t-(3400+i*470))/650,0,1);
+        ctx.save();ctx.globalAlpha=.5*(1-p);
+        segment(x*1.12,y*1.12,x*1.3,y*1.3,"#B8F4FF",2);
+        ctx.restore();
+      }
+      // Impacto individual: pequeno clarão na borda, sem feixes decorativos.
+      if(t>=3900+i*470&&t<4230+i*470){
+        const f=1-(t-(3900+i*470))/330;
+        ctx.save();ctx.globalAlpha=f;ctx.strokeStyle="#DDF5FF";ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(Math.cos(attackA)*(bossR-3),Math.sin(attackA)*(bossR-3),9+(1-f)*13,0,Math.PI*2);ctx.stroke();
+        ctx.restore();
       }
     }
 
-    // O núcleo vermelho usa o jogador real da Fase 1: círculo vermelho
-    // com reflexo branco pequeno. O brilho externo é sombrio, nunca branco.
-    if(redCore>0){
-      const pulse=1+Math.sin(t*.009)*.045;
-      ctx.save();ctx.globalAlpha=redCore;
-      ctx.shadowColor="#270008";ctx.shadowBlur=30;
-      ctx.beginPath();ctx.arc(0,0,13*pulse,0,Math.PI*2);
-      ctx.fillStyle="#ff2525";ctx.fill();
+    // O jogador da Fase 3 surge branco, concentra toda a energia e dispara
+    // um raio ramificado no estilo do efeito elétrico original.
+    const playerAppear=smooth((t-6900)/350);
+    const charge=smooth((t-7350)/850);
+    const strike=smooth((t-8200)/260);
+    const playerX=-150,playerY=150;
+    if(playerAppear>0){
+      ctx.save();ctx.globalAlpha=playerAppear;
+      // energia sendo drenada para o golpe final
+      if(t>=7350&&t<8650){
+        const pulse=.5+.5*Math.sin(t*.025);
+        ctx.strokeStyle="rgba(88,191,255,"+(.25+charge*.55)+")";
+        ctx.lineWidth=1.5+charge*2;ctx.shadowColor="#58BFFF";ctx.shadowBlur=10+charge*14;
+        for(let k=0;k<5;k++){
+          const a=-.55+k*.28;
+          ctx.beginPath();ctx.moveTo(playerX,playerY);
+          ctx.lineTo(playerX+Math.cos(a)*mix(25,70,charge),playerY+Math.sin(a)*mix(25,70,charge));
+          ctx.stroke();
+        }
+      }
+      // Raio principal, em segmentos angulares, atingindo diretamente o Boss.
+      if(t>=8050&&t<8900){
+        const boltT=clamp((t-8050)/180,0,1);
+        const points=[[playerX,playerY],[-112,111],[-91,90],[-65,65],[-48,42],[-22,30],[0,0]];
+        ctx.save();ctx.globalAlpha=(1-boltT*.18)*strike;
+        ctx.lineCap="round";ctx.lineJoin="round";
+        ctx.strokeStyle="#58BFFF";ctx.lineWidth=9;ctx.shadowColor="#58BFFF";ctx.shadowBlur=26;
+        ctx.beginPath();points.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        ctx.strokeStyle="#EAFBFF";ctx.lineWidth=3;ctx.shadowBlur=13;
+        ctx.beginPath();points.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        ctx.restore();
+      }
+      // Mesmo círculo branco do jogador da Fase 3. Ao entregar toda a energia,
+      // perde o brilho branco e fica vermelho, exausto após o último golpe.
+      const drained=smooth((t-8460)/420);
+      const playerColor=drained>0?"#FF2525":"#FFFFFF";
+      ctx.shadowColor=drained>0?"#35000A":"#FFFFFF";
+      ctx.shadowBlur=drained>0?3*(1-drained):18*(1-charge*.85);
+      ctx.beginPath();ctx.arc(playerX,playerY,12,0,Math.PI*2);
+      ctx.fillStyle=playerColor;ctx.fill();
       ctx.shadowBlur=0;
-      ctx.beginPath();ctx.arc(-4*pulse,-4*pulse,13*pulse*.3,0,Math.PI*2);
-      ctx.fillStyle="rgba(255,255,255,0.65)";ctx.fill();
-      // Aura escura avermelhada em volta do jogador.
-      ctx.strokeStyle="rgba(65,0,12,.9)";ctx.lineWidth=4;
-      ctx.beginPath();ctx.arc(0,0,20*pulse,0,Math.PI*2);ctx.stroke();
-      ctx.restore();
-    }
-
-    // Nova forma: massa vermelha líquida, irregular e escorrendo, sem iniciar combate.
-    if(newForm>0){
-      ctx.save();ctx.globalAlpha=newForm;
-      const pulse=1+Math.sin(t*.006)*.035;
-      const g=ctx.createRadialGradient(-13,-19,4,0,0,82*pulse);
-      g.addColorStop(0,"#FFB0B0");g.addColorStop(.2,"#FF343F");g.addColorStop(.65,"#A50018");g.addColorStop(1,"#31000A");
-      ctx.shadowColor="#FF001E";ctx.shadowBlur=34;
-      ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,61*pulse,0,Math.PI*2);ctx.fill();
-      // Protuberâncias e gotas assimétricas, mantendo a linguagem geométrica.
-      for(let i=0;i<11;i++){
-        const a=i*Math.PI*2/11+Math.sin(t*.001+i)*.08;
-        const len=18+((i*17)%34),x=Math.cos(a)*43,y=Math.sin(a)*43;
-        ctx.strokeStyle=i%2?"#9E0017":"#ED102D";ctx.lineWidth=8+(i%3)*2;ctx.lineCap="round";
-        ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+Math.cos(a+1)*8,y+Math.sin(a+1)*8,x+Math.cos(a)*len,y+Math.sin(a)*len);ctx.stroke();
-        ctx.fillStyle="#C90020";ctx.beginPath();ctx.arc(x+Math.cos(a)*len,y+Math.sin(a)*len,4+(i%3),0,Math.PI*2);ctx.fill();
+      if(drained<.85){
+        ctx.globalAlpha*=1-drained;
+        ctx.beginPath();ctx.arc(playerX,playerY,4,0,Math.PI*2);
+        ctx.fillStyle="#FFFFFF";ctx.fill();
+      }
+      // Aura residual vermelha, pequena e fraca, não uma esfera gigante.
+      if(drained>.1){
+        ctx.globalAlpha=drained*.65;ctx.strokeStyle="#6B0010";ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(playerX,playerY,16,0,Math.PI*2);ctx.stroke();
       }
       ctx.restore();
     }
+
+    // Após a explosão, a nova presença permanece com a escala do jogador.
+    // O vermelho escorre em poucos fios finos, sem virar uma bola enorme.
+    if(t>=8900){
+      const form=smooth((t-8900)/650);
+      ctx.save();ctx.globalAlpha=form;
+      ctx.shadowColor="#35000A";ctx.shadowBlur=5;
+      ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);
+      ctx.fillStyle="#FF2525";ctx.fill();
+      ctx.shadowBlur=0;
+      ctx.strokeStyle="#A50018";ctx.lineWidth=4;ctx.lineCap="round";
+      for(let i=0;i<5;i++){
+        const x=-9+i*4.5,drop=12+(i%3)*5;
+        ctx.beginPath();ctx.moveTo(x,8);ctx.quadraticCurveTo(x+2,13,x,8+drop);ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if(t>=8250&&t<9200){
+      const e=clamp((t-8250)/950,0,1);
+      const radius=18+e*175;
+      ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=1-e*.55;
+      const flash=ctx.createRadialGradient(0,0,2,0,0,radius);
+      flash.addColorStop(0,"rgba(255,255,255,.95)");
+      flash.addColorStop(.28,"rgba(88,191,255,.75)");
+      flash.addColorStop(1,"rgba(22,139,255,0)");
+      ctx.fillStyle=flash;ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#FFFFFF";ctx.lineWidth=5*(1-e*.7);
+      ctx.beginPath();ctx.arc(0,0,radius*.72,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
+    }
+
+    // A transformação final é o próprio jogador drenado, em escala normal.
     ctx.restore();
 
     const vignette=ctx.createRadialGradient(cx,cy,Math.min(width,height)*.18,cx,cy,Math.max(width,height)*.72);
@@ -203,8 +269,8 @@
     ctx.textAlign="center";ctx.textBaseline="middle";
     const labelY=cy+165*scale;
     if(t<2450){ctx.fillStyle="rgba(220,240,255,.82)";ctx.font="800 "+Math.max(11,12*scale)+"px Arial";ctx.fillText("OS MINIONS SE VOLTAM CONTRA O BOSS",cx,labelY);}
-    else if(t>=7600&&t<9600){ctx.fillStyle="#FF3948";ctx.font="900 "+Math.max(17,22*scale)+"px Arial";ctx.fillText("VOCÊ ACHOU QUE ACABOU?",cx,labelY);}
-    else if(t>=9600){ctx.fillStyle="#FF3948";ctx.font="900 "+Math.max(16,20*scale)+"px Arial";ctx.fillText("VOCÊS ME DERAM UMA NOVA FORMA.",cx,labelY);}
+    else if(t>=7600&&t<9900){ctx.fillStyle="#FF3948";ctx.font="900 "+Math.max(17,22*scale)+"px Arial";ctx.fillText("VOCÊ ACHOU QUE ACABOU?",cx,labelY);}
+    else if(t>=9900){ctx.fillStyle="#FF3948";ctx.font="900 "+Math.max(16,20*scale)+"px Arial";ctx.fillText("VOCÊS ME DERAM UMA NOVA FORMA.",cx,labelY);}
   }
   function close(){
     if(!overlay)return;
