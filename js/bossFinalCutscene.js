@@ -134,13 +134,14 @@
         y=mix(Math.sin(a)*farR,targetY,charge);
         rot=mix(-a,vertexAngle,charge);
         if(phase>=.96)impacts.push({x:targetX,y:targetY,a:vertexAngle});
-      }else if(t>=launchAt+850){
+      }else if(t>=launchAt+850 && t<launchAt+1120){
+        // O quadrado desaparece no contato. Só o clarão do impacto permanece.
         const vertexAngle=Math.PI/6+((i*2)%6)*Math.PI/3;
-        const orbitAfter=bossR+20;
-        const angle=orbitStart+i*Math.PI/2;
-        x=Math.cos(angle)*orbitAfter;y=Math.sin(angle)*orbitAfter;rot=-angle;
-        // Um pequeno clarão permanece no ponto atingido.
-        if(t<launchAt+1250)impacts.push({x:Math.cos(vertexAngle)*(bossR+5),y:Math.sin(vertexAngle)*(bossR+5),a:vertexAngle});
+        impacts.push({x:Math.cos(vertexAngle)*(bossR+5),y:Math.sin(vertexAngle)*(bossR+5),a:vertexAngle});
+        continue;
+      }else if(t>=launchAt+1120){
+        // Depois de atingir o hexágono, este orbital não volta a aparecer.
+        continue;
       }
       // Quando o Boss é destruído, os quatro orbitais são puxados para o centro
       // e desaparecem junto com a energia azul.
@@ -174,9 +175,16 @@
       const formationA=mix(startA,-Math.PI/2+side*.34,formationT);
       const attackA=-Math.PI/2+side*.24;
       const attackR=mix(215,bossR+20,smooth(attackT));
+      const regroupT=smooth((t-6100)/1050);
+      const regroupA=-Math.PI/2+side*.31;
       let a=formationA,dist=retreatR;
       if(t>=3400+i*470){a=attackA;dist=attackR;}
-      if(t>=6900){a=-Math.PI/2+side*.31;dist=148;}
+      // Após o último impacto, os Minions caminham para trás e se reagrupam.
+      // A posição é interpolada continuamente, sem salto ou teletransporte.
+      if(t>=6100){
+        a=mix(attackA,regroupA,regroupT);
+        dist=mix(bossR+20,148,regroupT);
+      }
       const x=Math.cos(a)*dist,y=Math.sin(a)*dist;
       ctx.save();ctx.globalAlpha=1-bossFade;
       ctx.shadowColor="#58BFFF";ctx.shadowBlur=9;
