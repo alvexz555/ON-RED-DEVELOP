@@ -338,17 +338,15 @@
     for(const orb of state.merges){
       orb.life-=dt;orb.pulse+=dt*3.2;
       if(Math.hypot(state.x-orb.x,state.y-orb.y)<orb.r+getPlayerRadius()){
-        if(state.boss){
-          if(state.lives<T.maxLives){state.lives++;state.mergeMessage="MERGE · +1 VIDA";burst(state.x,state.y,"#FF5264");}
-          else state.mergeMessage="VIDAS NO MÁXIMO";
-        }else if(state.hp<T.maxHP){
-          const healed=Math.min(T.mergeHeal,T.maxHP-state.hp);state.hp+=healed;state.score+=T.mergeScore;state.fullHpMerges=0;
-          state.mergeMessage="MERGE · +"+healed+" HP · +1000";
-        }else if(state.lives<T.maxLives){
-          state.fullHpMerges++;
-          if(state.fullHpMerges>=3){state.lives++;state.fullHpMerges=0;state.mergeMessage="3 MERGES COM HP CHEIO · +1 VIDA";burst(state.x,state.y,"#FF5264");}
-          else state.mergeMessage="MERGE COM HP CHEIO · "+state.fullHpMerges+"/3";
-        }else{state.fullHpMerges=0;state.mergeMessage="VIDAS NO MÁXIMO";}
+        // O Merge concede exatamente a mesma recompensa durante toda a Fase 3,
+        // inclusive antes da Boss Fight: uma vida extra por coleta.
+        if(state.lives<T.maxLives){
+          state.lives++;
+          state.mergeMessage="MERGE · +1 VIDA";
+          burst(state.x,state.y,"#FF5264");
+        }else{
+          state.mergeMessage="VIDAS NO MÁXIMO";
+        }
         state.mergeMessageTimer=1.2;orb.life=0;
       }
     }
