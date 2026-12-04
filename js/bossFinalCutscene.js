@@ -54,7 +54,8 @@
     const orbitalAttackStart=2600;
     const orbitalAttackDuration=4700;
     const cracks=smooth((t-1000)/1600);
-    const bossFade=smooth((t-7200)/650);
+    // O raio final destrói a última placa e apaga o corpo azul por completo.
+    const bossFade=smooth((t-8250)/650);
     const redCore=smooth((t-7350)/700);
     const newForm=smooth((t-9700)/1300);
 
@@ -66,14 +67,16 @@
     ctx.shadowColor="#168BFF";ctx.shadowBlur=24*(1-bossFade);
     // Cada investida de Minion arranca uma das seis placas do hexágono.
     // As placas somem do corpo no impacto e caem como fragmentos físicos.
-    const minionHitTimes=Array.from({length:5},(_,i)=>3900+i*470);
+    // Cinco placas caem com os Minions; a sexta é destruída pelo raio do jogador.
+    const minionHitTimes=[3900,4370,4840,5310,5780,8350];
     for(let i=0;i<6;i++){
       const a1=Math.PI/6+i*Math.PI/3;
       const a2=Math.PI/6+(i+1)*Math.PI/3;
-      const hitIndex=i<5?i:-1;
+      const hitIndex=i<6?i:-1;
       const hitAt=hitIndex>=0?minionHitTimes[hitIndex]:Infinity;
       const gone=hitIndex>=0&&t>=hitAt+115;
       if(!gone){
+        ctx.globalAlpha=1-bossFade;
         ctx.beginPath();ctx.moveTo(0,0);
         ctx.lineTo(Math.cos(a1)*bossR,Math.sin(a1)*bossR);
         ctx.lineTo(Math.cos(a2)*bossR,Math.sin(a2)*bossR);
@@ -98,7 +101,7 @@
         const drift= smooth(p);
         ctx.save();ctx.translate(startX+Math.cos(mid)*drift*92,startY+Math.sin(mid)*drift*92+drift*drift*42);
         ctx.rotate(drift*(hitIndex%2?1:-1)*1.8);
-        ctx.globalAlpha=1-p;
+        ctx.globalAlpha=(1-bossFade)*(1-p);
         ctx.fillStyle="#168BFF";ctx.strokeStyle="#B8E9FF";ctx.lineWidth=2;
         ctx.beginPath();ctx.moveTo(0,0);
         ctx.lineTo(Math.cos(a1-mid)*27,Math.sin(a1-mid)*27);
@@ -139,7 +142,14 @@
         // Um pequeno clarão permanece no ponto atingido.
         if(t<launchAt+1250)impacts.push({x:Math.cos(vertexAngle)*(bossR+5),y:Math.sin(vertexAngle)*(bossR+5),a:vertexAngle});
       }
-      ctx.save();ctx.shadowColor="#58BFFF";ctx.shadowBlur=13;
+      // Quando o Boss é destruído, os quatro orbitais são puxados para o centro
+      // e desaparecem junto com a energia azul.
+      if(t>=8250){
+        const collapse=smooth((t-8250)/430);
+        x=mix(x,0,collapse);y=mix(y,0,collapse);
+      }
+      ctx.save();ctx.globalAlpha=1-bossFade;
+      ctx.shadowColor="#58BFFF";ctx.shadowBlur=13;
       ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.fillStyle="#58BFFF";ctx.fillRect(-8,-8,16,16);ctx.restore();
       ctx.restore();
     }
@@ -168,7 +178,7 @@
       if(t>=3400+i*470){a=attackA;dist=attackR;}
       if(t>=6900){a=-Math.PI/2+side*.31;dist=148;}
       const x=Math.cos(a)*dist,y=Math.sin(a)*dist;
-      ctx.save();
+      ctx.save();ctx.globalAlpha=1-bossFade;
       ctx.shadowColor="#58BFFF";ctx.shadowBlur=9;
       polygon(x,y,11,4,Math.PI/4,"#58BFFF","#FFFFFF",2);
       ctx.restore();
@@ -249,6 +259,7 @@
       ctx.save();ctx.globalAlpha=form;
       // Núcleo maior, mas com acabamento orgânico e linguagem geométrica do ON RED.
       // Silhueta assimétrica, camadas de vermelho, veios e brilho especular controlado.
+      ctx.scale(1.45,1.45);
       const coreR=48;
       ctx.shadowColor="#FF142E";ctx.shadowBlur=22;
       ctx.beginPath();
