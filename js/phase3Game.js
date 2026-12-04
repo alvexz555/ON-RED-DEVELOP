@@ -31,7 +31,7 @@
     emitterInterval: 6, emitterWarning: .9, emitterActive: 3.2,
     emitterMinSpeed: .55, emitterMaxSpeed: 1.2, emitterSpeedChangeMin: .9, emitterSpeedChangeMax: 1.8, emitterSurpriseChance: .16, emitterSurpriseMultiplier: 2.15, emitterSurpriseDuration: .72,
     zoneRadius: 54, suctionDamagePerSecond: 5, suctionDamageInterval: 1, suctionPullMinSpeed: 240, suctionPullMaxSpeed: 620, zoneMinInterval: 2.8, zoneMaxInterval: 5.5, zoneRecovery: 1.2, zoneMinLife: 5.5, zoneMaxLife: 8.5,
-    safeZoneRadius: 68, safeZoneDamagePerSecond: 12, safeZoneDamageInterval: .65, safeZoneWarning: 1.05, safeZoneRespawnDelay: .55,
+    safeZoneRadius: 68, safeZoneLifeDrainInterval: 1, safeZoneWarning: 1.05, safeZoneRespawnDelay: .55,
     minionLimit: 5, minionSpeed: 145, minionDashSpeed: 430, minionWaveDelay: 33, minionClearRespawnDelay: 15,
     minionSeparation: 30, minionSeparationForce: 1.65,
     minionInterceptSpeed: 175, minionWindup: .7, minionChargeSpeed: 470,
@@ -213,37 +213,32 @@
     return false;
   }
   function spawnSafeZone(){
+    // Procura a posição válida mais distante do jogador em toda a área jogável.
     const margin=T.safeZoneRadius+18;
-    const minDistance=T.safeZoneRadius*1.65;
-    const maxDistance=Math.min(330,Math.hypot(state.w,state.h)*.48);
-    let selected=null;
-    let selectedDistance=0;
-    for(let attempt=0;attempt<70;attempt++){
-      const x=rand(margin,Math.max(margin,state.w-margin));
-      const y=rand(margin+18,Math.max(margin+18,state.h-margin));
-      const distance=Math.hypot(x-state.x,y-state.y);
-      const clearOfSuction=state.zones.every(z=>Math.hypot(x-z.x,y-z.y)>z.r+T.safeZoneRadius+18);
-      if(distance>=minDistance&&distance<=maxDistance&&clearOfSuction){
-        selected={x,y};
-        break;
-      }
-      if(clearOfSuction&&distance>selectedDistance&&distance<=maxDistance){
-        selected={x,y};
-        selectedDistance=distance;
+    const minX=Math.min(margin,state.w/2),maxX=Math.max(state.w-margin,state.w/2);
+    const minY=Math.min(margin+18,state.h/2),maxY=Math.max(state.h-margin,state.h/2);
+    const step=24;
+    let selected=null,selectedDistance=-1;
+    let fallback=null,fallbackDistance=-1;
+    for(let y=minY;y<=maxY;y+=step){
+      for(let x=minX;x<=maxX;x+=step){
+        const distance=Math.hypot(x-state.x,y-state.y);
+        if(distance>fallbackDistance){fallback={x,y};fallbackDistance=distance;}
+        const clearOfSuction=state.zones.every(z=>
+          Math.hypot(x-z.x,y-z.y)>z.r+T.safeZoneRadius+18
+        );
+        if(clearOfSuction&&distance>selectedDistance){
+          selected={x,y};selectedDistance=distance;
+        }
       }
     }
-    if(!selected){
-      const angle=rand(0,Math.PI*2),distance=175;
-      selected={
-        x:clamp(state.x+Math.cos(angle)*distance,margin,state.w-margin),
-        y:clamp(state.y+Math.sin(angle)*distance,margin,state.h-margin)
-      };
-    }
+    // Se as zonas de sucção ocuparem todos os pontos, prioriza a maior distância.
+    if(!selected)selected=fallback||{x:state.w/2,y:state.h/2};
     state.safeZone={
       x:selected.x,y:selected.y,r:T.safeZoneRadius,
       pulse:rand(0,6.28),rotation:rand(0,Math.PI*2),
       spin:Math.random()<.5?-1:1,
-      warning:T.safeZoneWarning,damageTimer:0,active:false
+      warning:T.safeZoneWarning,lifeDrainTimer:0,active:false
     };
     return true;
   }
@@ -530,13 +525,19 @@
           safe.warning=Math.max(0,safe.warning-dt);
           if(safe.warning===0)safe.active=true;
         }else if(safe.active&&Math.hypot(state.x-safe.x,state.y-safe.y)>safe.r-getPlayerRadius()){
-          safe.damageTimer+=dt;
-          while(safe.damageTimer>=T.safeZoneDamageInterval){
-            damage(T.safeZoneDamagePerSecond*T.safeZoneDamageInterval);
-            safe.damageTimer-=T.safeZoneDamageInterval;
+          // Fora da zona: perde uma vida extra completa por segundo,
+          // sem ser bloqueado pela invulnerabilidade comum de dano.
+          safe.lifeDrainTimer+=dt;
+          while(safe.lifeDrainTimer>=T.safeZoneLifeDrainInterval&&!state.over){
+            safe.lifeDrainTimer-=T.safeZoneLifeDrainInterval;
+            state.lives=Math.max(0,state.lives-1);
+            if(window.ONREDAudio)window.ONREDAudio.play("damage");
+            if(state.lives<=0){
+              state.hp=0;state.over=true;triggerGameOver();
+            }
           }
         }else{
-          safe.damageTimer=0;
+          safe.lifeDrainTimer=0;
         }
       }
     }else{
@@ -917,7 +918,7 @@
         ?(Number(localStorage.getItem("onRedTrainingPhase3Best")||0)||0)
         :(window.ONREDModeManager?.getClassicBest?.()||0);
     }catch(_){}
-    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),bonusPingPongTimer:rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,playerScale:1,effectMessage:"",effectMessageTimer:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
+    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,safeZone:null,safeZoneTimer:.35,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),bonusPingPongTimer:rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,playerScale:1,effectMessage:"",effectMessageTimer:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
     hideAllScreens();
     if(ui.mainMenu)ui.mainMenu.classList.add("hidden");
     if(ui.pauseButton)ui.pauseButton.style.display="flex";
