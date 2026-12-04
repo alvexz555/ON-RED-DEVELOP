@@ -1124,6 +1124,7 @@
     }
     state.time += dt;
     state.score += dt * 100;
+    if (window.ONREDModeManager?.updateLiveRunScore) window.ONREDModeManager.updateLiveRunScore(state.score);
     state.invuln = Math.max(0, state.invuln - dt);
     state.dashCooldown = Math.max(0, state.dashCooldown - dt);
     state.bossImpactTimer = Math.max(0, state.bossImpactTimer - dt);
