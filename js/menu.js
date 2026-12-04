@@ -347,7 +347,35 @@
         $("recordsButton")?.addEventListener("click", () => openPanel("recordsPanel"));
         $("instructionsButton")?.addEventListener("click", () => openPanel("instructionsPanel"));
         $("settingsButton")?.addEventListener("click", () => openPanel("settingsPanel"));
-        document.querySelectorAll("[data-menu-back]").forEach(button => button.addEventListener("click", closePanels));
+        // Garante retorno em todo painel de navegação, inclusive nos adicionados futuramente.
+        panels.forEach(panel => {
+            if (!panel.querySelector("[data-menu-back]")) {
+                const back = document.createElement("button");
+                back.type = "button";
+                back.className = "menu-button menu-back";
+                back.dataset.menuBack = "";
+                back.textContent = "VOLTAR";
+                panel.appendChild(back);
+            }
+        });
+        // Delegação única para botões existentes e criados automaticamente.
+        let lastBackTouch = 0;
+        container.addEventListener("pointerup", event => {
+            const button = event.target.closest("[data-menu-back]");
+            if (!button || !container.contains(button) || event.pointerType === "mouse") return;
+            event.preventDefault();
+            event.stopPropagation();
+            lastBackTouch = Date.now();
+            closePanels();
+        }, { passive: false });
+        container.addEventListener("click", event => {
+            const button = event.target.closest("[data-menu-back]");
+            if (!button || !container.contains(button)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (Date.now() - lastBackTouch < 800) return;
+            closePanels();
+        });
         if (volumeSlider) volumeSlider.addEventListener("input", event => window.ONREDVolume.set(Number(event.target.value) / 100));
         if (joystickSideSelect) {
             let savedSide = "left";
