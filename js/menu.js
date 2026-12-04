@@ -166,6 +166,15 @@
         return campaign && campaign.mode === "original" ? campaign.score + local : local;
     }
     function saveRunScore(localScore) { return saveClassicBest(getDisplayScore(localScore)); }
+    // Atualiza o recorde do Clássico durante a partida, persistindo em passos
+    // de 100 pontos para evitar gravações excessivas no armazenamento.
+    function updateLiveRunScore(localScore) {
+        if (!campaign || campaign.mode !== "original") return readClassicBest();
+        const total = getDisplayScore(localScore);
+        const liveCheckpoint = Math.floor(total / 100) * 100;
+        if (liveCheckpoint > campaign.best) return saveClassicBest(liveCheckpoint);
+        return campaign.best;
+    }
     function getHeldKeys() { return Array.from(heldKeys); }
     function getHeldVector() {
         let x = 0, y = 0;
@@ -407,7 +416,7 @@
         }
         showMenu();
     }
-    window.ONREDModeManager = { handlePhaseVictory, startMode, getDisplayScore, saveRunScore, getClassicBest: readClassicBest, getCampaign: () => campaign ? { ...campaign } : null, consumeLaunch, getHeldKeys, getHeldVector, getTouchVector };
+    window.ONREDModeManager = { handlePhaseVictory, startMode, getDisplayScore, saveRunScore, getClassicBest: readClassicBest, getCampaign: () => campaign ? { ...campaign } : null, consumeLaunch, getHeldKeys, getHeldVector, getTouchVector, updateLiveRunScore };
     window.ONREDMenu = { initialize, showMenu, hideMenu, refreshRecords };
     initialize();
 })();
