@@ -135,7 +135,7 @@
         const sawX=Math.cos(angle)*sawRadius;
         const sawY=Math.sin(angle)*sawRadius;
 
-        const edgePos=i/24*4;
+        const edgePos=(i/24*4+.5)%4;
         const edge=Math.floor(edgePos);
         const u=edgePos-edge;
         let squareX=0,squareY=0;
