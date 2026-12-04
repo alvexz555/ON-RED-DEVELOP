@@ -913,20 +913,64 @@ const gameOverTaunts = [
     { title: "ISSO FOI TUDO?", subtitle: "O ON RED ainda não terminou com você." },
     { title: "QUASE...", subtitle: "Faltou pouco. Mas pouco não conta." },
     { title: "VAI DEIXAR ASSIM?", subtitle: "Tem certeza de que essa foi sua última tentativa?" },
-    { title: "AINDA TÁ AÍ?", subtitle: "Respira. Você ainda pode voltar." },
-    { title: "MAIS UMA?", subtitle: "A próxima partida pode mudar tudo." }
+    { title: "AINDA TÁ AÍ?", subtitle: "Respira. A derrota não precisa ser definitiva." },
+    { title: "MAIS UMA?", subtitle: "A próxima partida pode mudar tudo." },
+    { title: "O CHÃO VENCEU", subtitle: "Ele nem precisou se esforçar tanto." },
+    { title: "QUE DECEPÇÃO", subtitle: "Até o inimigo esperava mais resistência." },
+    { title: "FOI POR POUCO", subtitle: "E por pouco você continua sendo derrotado." },
+    { title: "CADÊ A ESQUIVA?", subtitle: "O perigo avisou. Você que não ouviu." },
+    { title: "VOCÊ VIU ISSO?", subtitle: "Porque parece que não viu." },
+    { title: "BELO PLANO", subtitle: "Uma pena que sobreviver não fazia parte dele." },
+    { title: "O INIMIGO AGRADECE", subtitle: "Sua contribuição para a vitória dele foi essencial." },
+    { title: "SEM DESCULPAS", subtitle: "O jogo continua. Sua desculpa pode esperar." },
+    { title: "ERA SÓ DESVIAR", subtitle: "Simples na teoria. Vamos tentar de novo na prática?" },
+    { title: "DURou POUCO", subtitle: "O cronômetro mal teve tempo de sentir sua falta." },
+    { title: "VOCÊ PISCou?", subtitle: "O perigo não esperou você abrir os olhos." },
+    { title: "NÃO FOI AZAR", subtitle: "Talvez seja hora de mudar sua estratégia." },
+    { title: "QUE ENTREGA", subtitle: "Você praticamente abriu a porta para o inimigo." },
+    { title: "O ON RED VENCEU", subtitle: "Por enquanto. Não transforme isso em hábito." },
+    { title: "TENTATIVA QUESTIONÁVEL", subtitle: "A execução foi corajosa. O resultado, nem tanto." },
+    { title: "VOCÊ CONSEGUE MELHOR", subtitle: "Essa partida não é exatamente uma prova disso." },
+    { title: "ATÉ QUE TENTOU", subtitle: "Agora tenta sobreviver também." },
+    { title: "FOI UM ACIDENTE?", subtitle: "Tudo bem. Você tem outra chance de provar." },
+    { title: "O PERIGO ESTAVA NA TELA", subtitle: "Não dá para dizer que ele se escondeu." },
+    { title: "MAIS RÁPIDO QUE VOCÊ", subtitle: "Dessa vez, o inimigo pensou primeiro." },
+    { title: "NEM DEU TEMPO", subtitle: "Vamos fingir que isso foi aquecimento." },
+    { title: "SUA VEZ DE NOVO", subtitle: "O recorde continua fora do seu alcance." },
+    { title: "NÃO SE ACOMODE", subtitle: "A derrota já está confortável demais por aqui." },
+    { title: "VOCÊ CHAMOU ISSO DE DEFESA?", subtitle: "O inimigo passou direto pela sua estratégia." },
+    { title: "FIM DA LINHA?", subtitle: "Ou só mais um motivo para apertar tentar novamente?" },
+    { title: "O JOGO NÃO TE DEVE NADA", subtitle: "Mas ainda oferece outra tentativa." },
+    { title: "RECOMEÇA E APRENDE", subtitle: "Repetir a mesma jogada não vai mudar o resultado." },
+    { title: "AINDA NÃO É SEU DIA", subtitle: "Então faça a próxima tentativa valer." },
+    { title: "DERROTA REGISTRADA", subtitle: "Sua revanche continua pendente." },
+    { title: "VOCÊ FOI AVISADO", subtitle: "O próximo aviso também não virá com gentileza." }
 ];
+
+// Saco embaralhado: todas as frases são usadas antes de qualquer repetição.
+let gameOverTauntBag = [];
 let lastGameOverTauntIndex = -1;
+
+function refillGameOverTauntBag() {
+    gameOverTauntBag = gameOverTaunts.map((_, index) => index);
+    for (let i = gameOverTauntBag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [gameOverTauntBag[i], gameOverTauntBag[j]] = [gameOverTauntBag[j], gameOverTauntBag[i]];
+    }
+    // Evita que a última frase de um ciclo se repita logo no começo do próximo.
+    if (gameOverTauntBag.length > 1 && gameOverTauntBag[gameOverTauntBag.length - 1] === lastGameOverTauntIndex) {
+        [gameOverTauntBag[0], gameOverTauntBag[gameOverTauntBag.length - 1]] =
+            [gameOverTauntBag[gameOverTauntBag.length - 1], gameOverTauntBag[0]];
+    }
+}
 
 function setGameOverTaunt() {
     const title = document.getElementById("gameOverTitle");
     const subtitle = document.getElementById("gameOverSubtitle");
     if (!title || !subtitle) return;
 
-    let index = Math.floor(Math.random() * gameOverTaunts.length);
-    if (gameOverTaunts.length > 1 && index === lastGameOverTauntIndex) {
-        index = (index + 1 + Math.floor(Math.random() * (gameOverTaunts.length - 1))) % gameOverTaunts.length;
-    }
+    if (gameOverTauntBag.length === 0) refillGameOverTauntBag();
+    const index = gameOverTauntBag.pop();
     lastGameOverTauntIndex = index;
 
     const taunt = gameOverTaunts[index];
@@ -934,7 +978,6 @@ function setGameOverTaunt() {
     title.setAttribute("data-text", taunt.title);
     subtitle.textContent = taunt.subtitle;
 }
-
 window.ONREDSetGameOverTaunt = setGameOverTaunt;
 
 // ==========================================
