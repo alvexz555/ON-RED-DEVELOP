@@ -598,3 +598,39 @@ body:has(#mainMenu:not(.hidden)) {
 }
 #mainMenu .menu-panel:not(.hidden)::-webkit-scrollbar { width: 5px; }
 #mainMenu .menu-panel:not(.hidden)::-webkit-scrollbar-thumb { background: rgba(88, 191, 255, .55); border-radius: 8px; }
+
+
+/* PAINÉIS DE MENU EM VIEWPORT FIXO: scroll independente e sem cortes no mobile */
+#mainMenu > .menu-panel:not(.hidden) {
+    position: fixed;
+    left: 50%;
+    top: max(12px, env(safe-area-inset-top));
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px);
+    transform: translateX(-50%);
+    width: min(430px, calc(100vw - 28px));
+    max-height: none;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 20px 16px 24px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    z-index: 190;
+}
+#mainMenu > .menu-panel:not(.hidden) .phase-card,
+#mainMenu > .menu-panel:not(.hidden) .record-card,
+#mainMenu > .menu-panel:not(.hidden) .control-group {
+    flex: 0 0 auto;
+    min-width: 0;
+}
+#mainMenu > .menu-panel:not(.hidden) .phase-mode-actions,
+#mainMenu > .menu-panel:not(.hidden) .phase-mode-actions .menu-button {
+    min-width: 0;
+    width: 100%;
+}
+@media (max-height: 520px) {
+    #mainMenu > .menu-panel:not(.hidden) { top: 8px; bottom: 68px; padding: 12px; }
+}
