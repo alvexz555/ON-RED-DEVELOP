@@ -55,14 +55,15 @@
     const orbitalAttackDuration=4700;
     const cracks=smooth((t-1000)/1600);
     // O raio final destrói a última placa e apaga o corpo azul por completo.
-    const bossFade=smooth((t-5150)/420);
+    const hexFade=smooth((t-5850)/350);
+    const bossFade=smooth((t-10000)/650);
     // Cada impacto avança a metamorfose. As formas se sobrepõem enquanto
     // o hexágono perde placas, em vez de surgirem em blocos separados.
     const morphHits=[4050,4520,4990,5460,5930,8350];
     const hitProgress=morphHits.reduce((n,at)=>n+(t>=at?1:0),0);
     // Após os cinco impactos, os fragmentos azuis se reorganizam:
     // serra -> quadrado. O raio final converte o quadrado no núcleo vermelho.
-    const blueMorphIn=smooth((t-5350)/650);
+    const blueMorphIn=smooth((t-6200)/550);
     const morphToSquare=smooth((t-7600)/1050);
     const blueMorphOut=smooth((t-10000)/350);
     const redForm=smooth((t-10400)/650);
@@ -74,7 +75,7 @@
     const brokenCount=Math.min(6,Math.floor(clamp((t-orbitalAttackStart)/orbitalAttackDuration,0,1)*6.2));
     ctx.save();
     ctx.rotate(-.08+Math.sin(t*.0005)*.025);
-    ctx.shadowColor="#168BFF";ctx.shadowBlur=24*(1-bossFade);
+    ctx.shadowColor="#168BFF";ctx.shadowBlur=24*(1-hexFade);
     // Cada investida de Minion arranca uma das seis placas do hexágono.
     // As placas somem do corpo no impacto e caem como fragmentos físicos.
     // Cinco placas caem com os Minions; a sexta é destruída pelo raio do jogador.
@@ -86,7 +87,7 @@
       const hitAt=hitIndex>=0?minionHitTimes[hitIndex]:Infinity;
       const gone=hitIndex>=0&&t>=hitAt+115;
       if(!gone){
-        ctx.globalAlpha=1-bossFade;
+        ctx.globalAlpha=1-hexFade;
         ctx.beginPath();ctx.moveTo(0,0);
         ctx.lineTo(Math.cos(a1)*bossR,Math.sin(a1)*bossR);
         ctx.lineTo(Math.cos(a2)*bossR,Math.sin(a2)*bossR);
@@ -111,7 +112,7 @@
         const drift= smooth(p);
         ctx.save();ctx.translate(startX+Math.cos(mid)*drift*92,startY+Math.sin(mid)*drift*92+drift*drift*42);
         ctx.rotate(drift*(hitIndex%2?1:-1)*1.8);
-        ctx.globalAlpha=(1-bossFade)*(1-p);
+        ctx.globalAlpha=(1-hexFade)*(1-p);
         ctx.fillStyle="#168BFF";ctx.strokeStyle="#B8E9FF";ctx.lineWidth=2;
         ctx.beginPath();ctx.moveTo(0,0);
         ctx.lineTo(Math.cos(a1-mid)*27,Math.sin(a1-mid)*27);
