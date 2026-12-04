@@ -70,7 +70,7 @@
   const state = {
     active:false, paused:false, over:false, victory:false, gameOverShown:false, last:0, time:0,
     w:0,h:0,x:0,y:0,hp:T.maxHP,lives:T.maxLives,score:0,best:0,teleport:0,invuln:0,
-    emitter:null,emitterTimer:2,safeZone:null,safeZoneTimer:.35,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,
+    emitter:null,emitterTimer:2,emitterDelay:-1,safeZone:null,safeZoneTimer:.35,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,
     merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,
     freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,minionWavePending:false,minionWaveReady:false,boss:null,spawnTimer:0,
     pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),
@@ -507,7 +507,7 @@
     }
     // Zona segura e emissor coexistem durante o colapso.
     if(!state.boss){
-      if(!state.safeZone&&!state.emitter){
+      if(!state.safeZone&&!state.emitter&&state.emitterDelay<0){
         state.safeZoneTimer-=dt;
         if(state.safeZoneTimer<=0)spawnSafeZone();
       }
@@ -519,9 +519,8 @@
           while(safe.collapseTimer<=0&&safe.brokenQuadrants.length<4){
             safe.brokenQuadrants.push(safe.quadrantOrder[safe.brokenQuadrants.length]);
             safe.collapseTimer+=T.safeZoneCollapseInterval;
-            if(safe.brokenQuadrants.length===2&&!state.emitter)spawnEmitter();
           }
-          if(safe.brokenQuadrants.length>=4){state.safeZone=null;state.safeZoneTimer=T.safeZoneRespawnDelay;}
+          if(safe.brokenQuadrants.length>=4){state.safeZone=null;state.safeZoneTimer=T.safeZoneRespawnDelay;state.emitterDelay=1.25;}
           else if(!isSafeZoneProtected(safe,state.x,state.y)){
             safe.lifeDrainTimer+=dt;
             while(safe.lifeDrainTimer>=T.safeZoneLifeDrainInterval&&!state.over){
@@ -530,6 +529,15 @@
               if(state.lives<=0){state.hp=0;state.over=true;triggerGameOver();}
             }
           }else safe.lifeDrainTimer=0;
+        }
+      }
+      // O emissor só pode começar depois que os quatro quadrantes desaparecerem.
+      // A pausa cria distância entre a leitura da zona segura e o início dos lasers.
+      if(state.emitterDelay>=0){
+        state.emitterDelay-=dt;
+        if(state.emitterDelay<=0&&!state.safeZone&&!state.emitter){
+          state.emitterDelay=-1;
+          spawnEmitter();
         }
       }
     }
@@ -914,7 +922,7 @@
         ?(Number(localStorage.getItem("onRedTrainingPhase3Best")||0)||0)
         :(window.ONREDModeManager?.getClassicBest?.()||0);
     }catch(_){}
-    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,safeZone:null,safeZoneTimer:.35,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),bonusPingPongTimer:rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,playerScale:1,effectMessage:"",effectMessageTimer:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
+    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,emitterDelay:-1,safeZone:null,safeZoneTimer:.35,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),bonusPingPongTimer:rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,playerScale:1,effectMessage:"",effectMessageTimer:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
     hideAllScreens();
     if(ui.mainMenu)ui.mainMenu.classList.add("hidden");
     if(ui.pauseButton)ui.pauseButton.style.display="flex";
