@@ -68,7 +68,7 @@
   }
   const getPlayerRadius=()=>T.playerRadius*(state.playerScale||1);
   const state = {
-    active:false, paused:false, over:false, victory:false, gameOverShown:false, last:0, time:0,
+    active:false, paused:false, over:false, victory:false, gameOverShown:false, revivesUsed:0, last:0, time:0,
     w:0,h:0,x:0,y:0,hp:T.maxHP,lives:T.maxLives,score:0,best:0,teleport:0,invuln:0,
     emitter:null,emitterTimer:2,emitterDelay:-1,safeZone:null,safeZoneTimer:.35,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,
     merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,
@@ -93,9 +93,21 @@
     hideScreen(ui.pauseScreen);
     hideScreen(ui.gameOverScreen);
   }
+  function updateReviveOffer(){
+    const available=state.revivesUsed<1;
+    if(ui.reviveButton){
+      ui.reviveButton.hidden=!available;
+      ui.reviveButton.textContent="REVIVER GRATUITAMENTE";
+    }
+    if(ui.reviveUnavailable){
+      ui.reviveUnavailable.hidden=available;
+      ui.reviveUnavailable.textContent="CONTINUAÇÃO UTILIZADA · FIM DE JOGO";
+    }
+  }
   function triggerGameOver(){
     if(state.gameOverShown)return;
     state.gameOverShown=true;
+    updateReviveOffer();
     saveBest();
     if(window.ONREDModeManager)window.ONREDModeManager.saveRunScore(state.score);
     if(window.ONREDSetGameOverTaunt)window.ONREDSetGameOverTaunt();
@@ -117,6 +129,33 @@
     if(window.ONREDPlaygama&&typeof window.ONREDPlaygama.showInterstitialAtNaturalBreak==="function"){
       window.ONREDPlaygama.showInterstitialAtNaturalBreak();
     }
+  }
+  function reviveGame(){
+    if(!state.active||!state.over||state.revivesUsed>=1)return false;
+    state.revivesUsed+=1;
+    state.over=false;
+    state.gameOverShown=false;
+    state.paused=false;
+    state.lives=1;
+    state.hp=Math.min(50,T.maxHP);
+    state.invuln=2;
+    state.x=state.w/2;
+    state.y=state.h/2;
+    state.teleport=0;
+    state.damageLock=0;
+    state.joystick=null;
+    state.joyPointer=null;
+    keys.clear();
+    state.last=0;
+    updateReviveOffer();
+    hideScreen(ui.gameOverScreen);
+    if(ui.pauseButton)ui.pauseButton.style.display="flex";
+    if(window.ONREDAudio){
+      window.ONREDAudio.play("revive");
+      window.ONREDAudio.playMusic(state.boss?"boss":"gameplay");
+    }
+    requestAnimationFrame(frame);
+    return true;
   }
   function pauseGame(){
     if(!state.active||state.paused||state.over||state.victory)return false;
@@ -922,7 +961,7 @@
         ?(Number(localStorage.getItem("onRedTrainingPhase3Best")||0)||0)
         :(window.ONREDModeManager?.getClassicBest?.()||0);
     }catch(_){}
-    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,emitterDelay:-1,safeZone:null,safeZoneTimer:.35,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),bonusPingPongTimer:rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,playerScale:1,effectMessage:"",effectMessageTimer:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
+    Object.assign(state,{active:true,paused:false,over:false,victory:false,gameOverShown:false,revivesUsed:0,last:0,time:0,x:state.w/2,y:state.h*.72,hp:T.maxHP,lives:T.maxLives,score:0,best,teleport:0,invuln:1.2,emitter:null,emitterTimer:2,emitterDelay:-1,safeZone:null,safeZoneTimer:.35,zones:[],zoneTimer:rand(1.5,3.2),suction:0,suctionTarget:null,recovery:0,suctionDamageTimer:0,merges:[],mergeTimer:3,fullHpMerges:0,mergeMessage:"",mergeMessageTimer:0,freeze:0,freezeNext:0,minions:[],minionsSpawned:0,minionRespawnTimer:0,boss:null,spawnTimer:0,pingPong:null,pingPongTimer:rand(T.pingPongMinInterval,T.pingPongMaxInterval),bonusPingPongTimer:rand(T.bonusPingPongMinInterval,T.bonusPingPongMaxInterval),electricCooldown:0,lightningEffects:[],damageLock:0,playerScale:1,effectMessage:"",effectMessageTimer:0,particles:[],bossExplosion:0,joystick:null,joyPointer:null});
     hideAllScreens();
     if(ui.mainMenu)ui.mainMenu.classList.add("hidden");
     if(ui.pauseButton)ui.pauseButton.style.display="flex";
@@ -990,6 +1029,7 @@
   bindPhaseThreeAction(ui.pauseRestartButton,launch);
   bindPhaseThreeAction(ui.pauseMenuButton,exit);
   bindPhaseThreeAction(ui.retryButton,launch);
+  bindPhaseThreeAction(ui.reviveButton,reviveGame);
   bindPhaseThreeAction(ui.gameOverMenuButton,exit);
   if(ui.pauseButton){
     ui.pauseButton.addEventListener("click",event=>{
