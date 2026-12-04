@@ -56,6 +56,10 @@
     const cracks=smooth((t-1000)/1600);
     // O raio final destrói a última placa e apaga o corpo azul por completo.
     const bossFade=smooth((t-8250)/650);
+    const hexFade=smooth((t-6000)/320);
+    const sawForm=smooth((t-5900)/420)*(1-smooth((t-6850)/360));
+    const squareForm=smooth((t-6600)/380)*(1-smooth((t-7700)/380));
+    const redForm=smooth((t-7480)/620);
     const redCore=smooth((t-7350)/700);
     const newForm=smooth((t-9700)/1300);
 
@@ -76,7 +80,7 @@
       const hitAt=hitIndex>=0?minionHitTimes[hitIndex]:Infinity;
       const gone=hitIndex>=0&&t>=hitAt+115;
       if(!gone){
-        ctx.globalAlpha=1-bossFade;
+        ctx.globalAlpha=(1-bossFade)*(1-hexFade);
         ctx.beginPath();ctx.moveTo(0,0);
         ctx.lineTo(Math.cos(a1)*bossR,Math.sin(a1)*bossR);
         ctx.lineTo(Math.cos(a2)*bossR,Math.sin(a2)*bossR);
@@ -101,7 +105,7 @@
         const drift= smooth(p);
         ctx.save();ctx.translate(startX+Math.cos(mid)*drift*92,startY+Math.sin(mid)*drift*92+drift*drift*42);
         ctx.rotate(drift*(hitIndex%2?1:-1)*1.8);
-        ctx.globalAlpha=(1-bossFade)*(1-p);
+        ctx.globalAlpha=(1-bossFade)*(1-hexFade)*(1-p);
         ctx.fillStyle="#168BFF";ctx.strokeStyle="#B8E9FF";ctx.lineWidth=2;
         ctx.beginPath();ctx.moveTo(0,0);
         ctx.lineTo(Math.cos(a1-mid)*27,Math.sin(a1-mid)*27);
@@ -113,6 +117,73 @@
     // As bordas das placas quebradas também desaparecem: nada de hexágono fantasma.
     ctx.shadowBlur=0;
     ctx.restore();
+
+    // Metamorfose regressiva: hexágono -> serra -> quadrado -> núcleo vermelho.
+    // Cada forma herda a energia e os fragmentos da anterior, sem corte seco.
+    if(t>=5850&&t<8100){
+      const formAlpha=clamp(Math.max(sawForm,squareForm),0,1);
+      ctx.save();ctx.globalAlpha=formAlpha*(1-bossFade);
+      if(t<6900){
+        const spin=t*.0018,outer=75,inner=61,teeth=12;
+        ctx.save();ctx.rotate(spin);
+        ctx.shadowColor="#168BFF";ctx.shadowBlur=22;
+        ctx.beginPath();
+        for(let i=0;i<teeth*2;i++){
+          const a=i*Math.PI/(teeth);
+          const r=i%2===0?outer:inner;
+          const x=Math.cos(a)*r,y=Math.sin(a)*r;
+          if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+        }
+        ctx.closePath();
+        const sawGrad=ctx.createRadialGradient(-15,-18,5,0,0,outer);
+        sawGrad.addColorStop(0,"#B8E9FF");sawGrad.addColorStop(.35,"#168BFF");sawGrad.addColorStop(1,"#07509B");
+        ctx.fillStyle=sawGrad;ctx.fill();ctx.strokeStyle="#A8DEFF";ctx.lineWidth=3;ctx.stroke();
+        ctx.shadowBlur=0;ctx.beginPath();ctx.arc(0,0,27,0,Math.PI*2);
+        ctx.fillStyle="#071321";ctx.fill();ctx.strokeStyle="#8CCBFF";ctx.lineWidth=4;ctx.stroke();
+        ctx.restore();
+      }
+      if(t>=6600){
+        const a=squareForm;
+        ctx.save();ctx.globalAlpha=a*(1-bossFade);ctx.rotate(.12+Math.sin(t*.001)*.035);
+        ctx.shadowColor="#168BFF";ctx.shadowBlur=20;
+        const side=74;
+        ctx.fillStyle="#168BFF";ctx.strokeStyle="#A8DEFF";ctx.lineWidth=4;
+        ctx.beginPath();ctx.moveTo(-side,-side);ctx.lineTo(side,-side);ctx.lineTo(side,side);ctx.lineTo(-side,side);ctx.closePath();
+        ctx.fill();ctx.stroke();
+        // As pontas se soltam progressivamente, deixando o quadrado incompleto.
+        const chip=smooth((t-7100)/600);
+        ctx.globalCompositeOperation="destination-out";
+        for(let i=0;i<4;i++){
+          const a0=i*Math.PI/2+Math.PI/4;
+          ctx.beginPath();ctx.arc(Math.cos(a0)*side*.92,Math.sin(a0)*side*.92,chip*24,0,Math.PI*2);ctx.fill();
+        }
+        ctx.globalCompositeOperation="source-over";
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    if(t>=7480){
+      const f=redForm;
+      ctx.save();ctx.globalAlpha=f;
+      const pulse=1+Math.sin(t*.009)*.035;
+      ctx.scale(pulse,pulse);
+      ctx.shadowColor="#FF142E";ctx.shadowBlur=25;
+      ctx.beginPath();
+      ctx.moveTo(-3,-48);ctx.bezierCurveTo(17,-53,43,-35,47,-11);
+      ctx.bezierCurveTo(55,14,34,42,10,47);
+      ctx.bezierCurveTo(-12,55,-39,34,-46,12);
+      ctx.bezierCurveTo(-55,-12,-34,-42,-12,-46);ctx.closePath();
+      const g=ctx.createRadialGradient(-15,-20,3,5,5,66);
+      g.addColorStop(0,"#FF9A9F");g.addColorStop(.2,"#FF3B50");g.addColorStop(.58,"#D90025");g.addColorStop(1,"#51000D");
+      ctx.fillStyle=g;ctx.fill();ctx.strokeStyle="#FF6678";ctx.lineWidth=2.5;ctx.stroke();
+      ctx.shadowBlur=0;ctx.strokeStyle="rgba(70,0,12,.78)";ctx.lineWidth=2.5;ctx.lineCap="round";
+      const veins=[[[-24,-16],[-8,-8],[-2,5],[13,13]],[[22,-22],[10,-10],[16,2],[7,18]],[[-25,15],[-12,8],[-5,20],[4,27]]];
+      for(const vein of veins){ctx.beginPath();ctx.moveTo(vein[0][0],vein[0][1]);for(let j=1;j<vein.length;j++)ctx.lineTo(vein[j][0],vein[j][1]);ctx.stroke();}
+      ctx.fillStyle="rgba(255,225,228,.72)";ctx.beginPath();ctx.ellipse(-17,-25,10,4,-.65,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#A90020";ctx.lineWidth=5;
+      [[-28,22,15],[0,43,20],[27,24,13]].forEach(([x,y,len])=>{ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+3,y+len*.45,x+1,y+len);ctx.stroke();});
+      ctx.restore();
+    }
 
     // Quatro quadrados orbitais reais: pequenos, azul-claro, colados à órbita do Boss.
     // Cada um recua, alinha com uma ponta e retorna em uma investida.
@@ -260,41 +331,7 @@
       ctx.restore();
     }
 
-    // Após a explosão, a nova presença permanece com a escala do jogador.
-    // O vermelho escorre em poucos fios finos, sem virar uma bola enorme.
-    if(t>=8900){
-      const form=smooth((t-8900)/650);
-      ctx.save();ctx.globalAlpha=form;
-      // Núcleo maior, mas com acabamento orgânico e linguagem geométrica do ON RED.
-      // Silhueta assimétrica, camadas de vermelho, veios e brilho especular controlado.
-      ctx.scale(1.45,1.45);
-      const coreR=48;
-      ctx.shadowColor="#FF142E";ctx.shadowBlur=22;
-      ctx.beginPath();
-      ctx.moveTo(-3,-coreR);
-      ctx.bezierCurveTo(17,-53,43,-35,47,-11);
-      ctx.bezierCurveTo(55,14,34,42,10,47);
-      ctx.bezierCurveTo(-12,55,-39,34,-46,12);
-      ctx.bezierCurveTo(-55,-12,-34,-42,-12,-46);
-      ctx.closePath();
-      const coreGrad=ctx.createRadialGradient(-15,-20,3,5,5,coreR*1.35);
-      coreGrad.addColorStop(0,"#FF9A9F");coreGrad.addColorStop(.2,"#FF3B50");
-      coreGrad.addColorStop(.58,"#D90025");coreGrad.addColorStop(1,"#51000D");
-      ctx.fillStyle=coreGrad;ctx.fill();
-      ctx.shadowBlur=0;ctx.strokeStyle="#FF6678";ctx.lineWidth=2;ctx.stroke();
-      // Veios internos dão leitura de energia comprimida, não de esfera lisa.
-      ctx.strokeStyle="rgba(70,0,12,.72)";ctx.lineWidth=2.4;ctx.lineCap="round";
-      const veins=[[[-24,-16],[-8,-8],[-2,5],[13,13]],[[22,-22],[10,-10],[16,2],[7,18]],[[-25,15],[-12,8],[-5,20],[4,27]]];
-      for(const vein of veins){ctx.beginPath();ctx.moveTo(vein[0][0],vein[0][1]);for(let j=1;j<vein.length;j++)ctx.lineTo(vein[j][0],vein[j][1]);ctx.stroke();}
-      // Reflexo curto no alto esquerdo e pequenas gotas pendentes.
-      ctx.fillStyle="rgba(255,225,228,.72)";
-      ctx.beginPath();ctx.ellipse(-17,-25,10,4,-.65,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle="#A90020";ctx.lineWidth=5;ctx.lineCap="round";
-      [[-28,22,15],[0,43,20],[27,24,13]].forEach(([x,y,len])=>{
-        ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+3,y+len*.45,x+1,y+len);ctx.stroke();
-      });
-      ctx.restore();
-    }
+    // A forma vermelha já está presente antes do raio; o golpe a desperta.
 
     if(t>=8250&&t<9200){
       const e=clamp((t-8250)/950,0,1);
