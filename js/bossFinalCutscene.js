@@ -58,33 +58,42 @@
     const redCore=smooth((t-7350)/700);
     const newForm=smooth((t-9700)/1300);
 
-    // Boss original: hexágono azul da Fase 3, com seis pontas destacadas.
+    // Boss copiado do renderizador real da Fase 3: mesma chamada polygon(),
+    // mesma cor, raio, rotação e contorno. Sem pontas, setas ou facetas extras.
     const brokenCount=Math.min(6,Math.floor(clamp((t-orbitalAttackStart)/orbitalAttackDuration,0,1)*6.2));
     ctx.save();
     ctx.rotate(-.08+Math.sin(t*.0005)*.025);
     ctx.shadowColor="#168BFF";ctx.shadowBlur=24*(1-bossFade);
-    polygon(0,0,bossR,6,Math.PI/6,"#168BFF","#8CCBFF",4);
+    polygon(0,0,bossR,6,Math.PI/6,"#168BFF","#8CCBFF",2);
     ctx.shadowBlur=0;
-    // Facetas internas mantêm o aspecto geométrico do Boss real.
-    polygon(0,0,bossR*.73,6,Math.PI/6,"rgba(16,68,122,.34)","rgba(190,230,255,.28)",1.5);
-    for(let i=0;i<6;i++){
-      const a=Math.PI/6+i*Math.PI/3;
-      const vx=Math.cos(a)*bossR,vy=Math.sin(a)*bossR;
-      if(i>=brokenCount && bossFade<.95){
-        segment(Math.cos(a)*(bossR-17),Math.sin(a)*(bossR-17),vx,vy,"#B8E9FF",5);
-        polygon(vx,vy,10,3,a,"#58BFFF","#DDF5FF",1.4);
-      }else{
-        // Ponto destruído: recorte e fragmentos se afastando.
-        const f=clamp((t-orbitalAttackStart)/orbitalAttackDuration*6-i,0,1);
-        if(f>0){
-          const kick=10+f*28;
-          polygon(vx+Math.cos(a)*kick,vy+Math.sin(a)*kick,7,3,a,"#58BFFF","rgba(221,245,255,.7)",1);
-        }
+    // Rachaduras aparecem sobre o mesmo corpo, sem alterar sua silhueta.
+    if(cracks>.02){
+      ctx.strokeStyle="rgba(230,249,255,"+(cracks*.9)+")";
+      ctx.lineWidth=2;
+      const crackPaths=[
+        [[-8,-8],[-24,-18],[-30,-34]],
+        [[8,-7],[23,-20],[30,-31]],
+        [[-5,10],[-18,24],[-23,39]],
+        [[10,9],[25,20],[31,34]],
+        [[-2,-2],[8,-16],[5,-29]],
+        [[2,5],[-7,20],[-3,34]]
+      ];
+      for(const path of crackPaths){
+        ctx.beginPath();ctx.moveTo(path[0][0],path[0][1]);
+        for(let j=1;j<path.length;j++)ctx.lineTo(path[j][0],path[j][1]);
+        ctx.stroke();
       }
-      if(cracks>.02 && i>=brokenCount){
-        const p=cracks;
-        segment(Math.cos(a)*18,Math.sin(a)*18,Math.cos(a+.12)*48,Math.sin(a+.12)*48,"rgba(230,249,255,"+(p*.9)+")",2);
-        segment(Math.cos(a+.12)*48,Math.sin(a+.12)*48,Math.cos(a-.08)*70,Math.sin(a-.08)*70,"rgba(230,249,255,"+(p*.75)+")",1.5);
+    }
+    // Os impactos removem visualmente a área atingida por rachaduras e fragmentos,
+    // sem desenhar triângulos ou espinhos que não existem no Boss original.
+    for(let i=0;i<brokenCount;i++){
+      const a=Math.PI/6+i*Math.PI/3;
+      const fx=Math.cos(a)*bossR,fy=Math.sin(a)*bossR;
+      const f=clamp((t-orbitalAttackStart)/orbitalAttackDuration*6-i,0,1);
+      if(f>0){
+        ctx.save();ctx.globalAlpha=f;
+        segment(fx*.72,fy*.72,fx*1.22,fy*1.22,"#B8E9FF",2.5);
+        ctx.restore();
       }
     }
     ctx.restore();
@@ -118,7 +127,7 @@
         if(t<launchAt+1250)impacts.push({x:Math.cos(vertexAngle)*(bossR+5),y:Math.sin(vertexAngle)*(bossR+5),a:vertexAngle});
       }
       ctx.save();ctx.shadowColor="#58BFFF";ctx.shadowBlur=13;
-      square(x,y,16,rot,"#58BFFF","#DDF5FF");
+      ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.fillStyle="#58BFFF";ctx.fillRect(-8,-8,16,16);ctx.restore();
       ctx.restore();
     }
     for(const hit of impacts){
@@ -151,14 +160,20 @@
       }
     }
 
-    // Núcleo exposto após o hexágono perder as seis pontas.
+    // O núcleo vermelho usa o jogador real da Fase 1: círculo vermelho
+    // com reflexo branco pequeno. O brilho externo é sombrio, nunca branco.
     if(redCore>0){
-      const pulse=1+Math.sin(t*.009)*.06;
+      const pulse=1+Math.sin(t*.009)*.045;
       ctx.save();ctx.globalAlpha=redCore;
-      const g=ctx.createRadialGradient(0,0,3,0,0,64*pulse);
-      g.addColorStop(0,"#FFF0F0");g.addColorStop(.2,"#FF7777");g.addColorStop(.52,"#E00020");g.addColorStop(1,"rgba(110,0,12,0)");
-      ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,64*pulse,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle="#E00020";ctx.beginPath();ctx.arc(0,0,27*pulse,0,Math.PI*2);ctx.fill();
+      ctx.shadowColor="#270008";ctx.shadowBlur=30;
+      ctx.beginPath();ctx.arc(0,0,13*pulse,0,Math.PI*2);
+      ctx.fillStyle="#ff2525";ctx.fill();
+      ctx.shadowBlur=0;
+      ctx.beginPath();ctx.arc(-4*pulse,-4*pulse,13*pulse*.3,0,Math.PI*2);
+      ctx.fillStyle="rgba(255,255,255,0.65)";ctx.fill();
+      // Aura escura avermelhada em volta do jogador.
+      ctx.strokeStyle="rgba(65,0,12,.9)";ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(0,0,20*pulse,0,Math.PI*2);ctx.stroke();
       ctx.restore();
     }
 
