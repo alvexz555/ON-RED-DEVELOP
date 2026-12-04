@@ -68,7 +68,7 @@
     // Cada investida de Minion arranca uma das seis placas do hexágono.
     // As placas somem do corpo no impacto e caem como fragmentos físicos.
     // Cinco placas caem com os Minions; a sexta é destruída pelo raio do jogador.
-    const minionHitTimes=[3900,4370,4840,5310,5780,8350];
+    const minionHitTimes=[4050,4520,4990,5460,5930,8350];
     for(let i=0;i<6;i++){
       const a1=Math.PI/6+i*Math.PI/3;
       const a2=Math.PI/6+(i+1)*Math.PI/3;
@@ -190,8 +190,8 @@
         ctx.restore();
       }
       // Impacto individual: pequeno clarão na borda, sem feixes decorativos.
-      if(t>=3900+i*470&&t<4230+i*470){
-        const f=1-(t-(3900+i*470))/330;
+      if(t>=4050+i*470&&t<4380+i*470){
+        const f=1-(t-(4050+i*470))/330;
         ctx.save();ctx.globalAlpha=f;ctx.strokeStyle="#DDF5FF";ctx.lineWidth=2;
         ctx.beginPath();ctx.arc(Math.cos(attackA)*(bossR-3),Math.sin(attackA)*(bossR-3),9+(1-f)*13,0,Math.PI*2);ctx.stroke();
         ctx.restore();
