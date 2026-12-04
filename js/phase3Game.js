@@ -513,7 +513,9 @@
         if(e.timer<=0){e.phase="active";e.timer=3.2;}
       }
       else {e.angle+=dt*e.speed*e.spin;if(laserHit(state.x,state.y,e.angle,13))damage(25);if(e.timer<=0)state.emitter=null;}
-    } else if(!state.boss){
+    } else if(!state.boss&&!state.safeZone){
+      // O relógio do emissor fica pausado enquanto o quadrado oferece proteção.
+      // O combate só é retomado quando a zona termina de colapsar.
       state.emitterTimer-=dt;
       if(state.emitterTimer<=0){
         const pressure=getPressure();
