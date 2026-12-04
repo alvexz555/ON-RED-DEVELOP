@@ -5,7 +5,7 @@
   "use strict";
   let overlay=null,canvas=null,ctx=null,raf=0,startedAt=0;
   let width=0,height=0,dpr=1;
-  const DURATION=13800;
+  const DURATION=16500;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
   const mix=(a,b,t)=>a+(b-a)*t;
@@ -55,19 +55,19 @@
     const orbitalAttackDuration=4700;
     const cracks=smooth((t-1000)/1600);
     // O raio final destrói a última placa e apaga o corpo azul por completo.
-    const bossFade=smooth((t-8250)/650);
+    const bossFade=smooth((t-5150)/420);
     // Cada impacto avança a metamorfose. As formas se sobrepõem enquanto
     // o hexágono perde placas, em vez de surgirem em blocos separados.
     const morphHits=[4050,4520,4990,5460,5930,8350];
     const hitProgress=morphHits.reduce((n,at)=>n+(t>=at?1:0),0);
     // Após os cinco impactos, os fragmentos azuis se reorganizam:
     // serra -> quadrado. O raio final converte o quadrado no núcleo vermelho.
-    const blueMorphIn=smooth((t-5900)/550);
-    const morphToSquare=smooth((t-6900)/850);
-    const blueMorphOut=smooth((t-8250)/350);
-    const redForm=smooth((t-8350)/500);
-    const redCore=smooth((t-7350)/700);
-    const newForm=smooth((t-9700)/1300);
+    const blueMorphIn=smooth((t-5350)/650);
+    const morphToSquare=smooth((t-7600)/1050);
+    const blueMorphOut=smooth((t-10000)/350);
+    const redForm=smooth((t-10400)/650);
+    const redCore=smooth((t-9500)/700);
+    const newForm=smooth((t-11800)/1300);
 
     // Boss copiado do renderizador real da Fase 3: mesma chamada polygon(),
     // mesma cor, raio, rotação e contorno. Sem pontas, setas ou facetas extras.
@@ -124,62 +124,87 @@
     ctx.shadowBlur=0;
     ctx.restore();
 
-    // A mesma silhueta azul muda de serra para quadrado.
-    // Não desenhamos dois Bosses um sobre o outro: os 24 vértices são interpolados.
+    // A transformação é sequencial: os fragmentos do hexágono montam a serra;
+    // a serra se desloca pela arena, quebra e reorganiza sua própria estrutura
+    // até virar quadrado. O quadrado então se move, racha e perde placas.
     if(blueMorphIn>0.001&&blueMorphOut<0.999){
       const points=[];
       const squareSide=74;
+      const sawMove=smooth((t-6000)/900);
+      const squareMove=smooth((t-8500)/500);
+      const moveX=Math.sin(t*.0021)*34*sawMove*(1-squareMove)+Math.sin(t*.0014)*19*squareMove;
+      const moveY=Math.cos(t*.0017)*15*sawMove*(1-squareMove)+Math.sin(t*.0018)*12*squareMove;
+      const rotation=(1-morphToSquare)*(t*.00115)+morphToSquare*(Math.sin(t*.0012)*.055);
       for(let i=0;i<24;i++){
         const angle=-Math.PI/2+i*Math.PI*2/24;
-        const sawRadius=i%2===0?75:61;
+        const sawRadius=i%2===0?76:57;
         const sawX=Math.cos(angle)*sawRadius;
         const sawY=Math.sin(angle)*sawRadius;
-
         const edgePos=(i/24*4+.5)%4;
-        const edge=Math.floor(edgePos);
-        const u=edgePos-edge;
+        const edge=Math.floor(edgePos),u=edgePos-edge;
         let squareX=0,squareY=0;
         if(edge===0){squareX=-squareSide+2*squareSide*u;squareY=-squareSide;}
         else if(edge===1){squareX=squareSide;squareY=-squareSide+2*squareSide*u;}
         else if(edge===2){squareX=squareSide-2*squareSide*u;squareY=squareSide;}
         else{squareX=-squareSide;squareY=squareSide-2*squareSide*u;}
-
-        points.push({
-          x:mix(sawX,squareX,morphToSquare),
-          y:mix(sawY,squareY,morphToSquare)
-        });
+        let px=mix(sawX,squareX,morphToSquare);
+        let py=mix(sawY,squareY,morphToSquare);
+        // O quadrado perde segmentos progressivamente antes do raio.
+        const breakT=smooth((t-9000)/1000);
+        if(morphToSquare>.96&&breakT>0){
+          const corner=Math.floor(i/6);
+          const local=(i%6)/5;
+          const outward=(corner%2===0?-1:1);
+          px+=outward*breakT*(8+local*13);
+          py+=breakT*(Math.sin(i*2.4)*7+local*8);
+        }
+        points.push({x:px,y:py});
       }
-
       ctx.save();
       ctx.globalAlpha=blueMorphIn*(1-blueMorphOut);
-      ctx.rotate(t*.00075*(1-morphToSquare));
-      ctx.shadowColor="#168BFF";
-      ctx.shadowBlur=22;
+      ctx.translate(moveX,moveY);
+      ctx.rotate(rotation);
+      ctx.shadowColor="#168BFF";ctx.shadowBlur=22;
       ctx.beginPath();
       points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
       ctx.closePath();
       const blueGrad=ctx.createRadialGradient(-15,-18,5,0,0,82);
-      blueGrad.addColorStop(0,"#B8E9FF");
-      blueGrad.addColorStop(.35,"#168BFF");
-      blueGrad.addColorStop(1,"#07509B");
-      ctx.fillStyle=blueGrad;
-      ctx.fill();
-      ctx.strokeStyle="#A8DEFF";
-      ctx.lineWidth=3;
-      ctx.stroke();
+      blueGrad.addColorStop(0,"#B8E9FF");blueGrad.addColorStop(.35,"#168BFF");blueGrad.addColorStop(1,"#07509B");
+      ctx.fillStyle=blueGrad;ctx.fill();
+      ctx.strokeStyle="#A8DEFF";ctx.lineWidth=3;ctx.stroke();
 
-      // O eixo central da serra some conforme o formato quadrado se fecha.
-      const hubAlpha=1-morphToSquare;
-      if(hubAlpha>.01){
-        ctx.globalAlpha=blueMorphIn*(1-blueMorphOut)*hubAlpha;
-        ctx.shadowBlur=0;
-        ctx.beginPath();
-        ctx.arc(0,0,27,0,Math.PI*2);
-        ctx.fillStyle="#071321";
-        ctx.fill();
-        ctx.strokeStyle="#8CCBFF";
-        ctx.lineWidth=4;
-        ctx.stroke();
+      // Rachaduras se espalham pelo quadrado, depois placas se desprendem.
+      const squareCrack=smooth((t-8700)/850);
+      if(morphToSquare>.85&&squareCrack>.01){
+        ctx.save();ctx.globalAlpha=squareCrack;ctx.shadowBlur=0;
+        ctx.strokeStyle="#EAFBFF";ctx.lineWidth=2.4;
+        const cracks=[
+          [[-8,-72],[-1,-42],[-18,-19],[-7,5]],
+          [[70,-12],[37,-5],[18,16],[4,39]],
+          [[-70,19],[-39,8],[-22,31],[-10,68]],
+          [[18,72],[9,43],[29,21],[17,-4]]
+        ];
+        for(const path of cracks){
+          ctx.beginPath();path.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // A serra mantém um eixo central; ele some enquanto os dentes se fecham no quadrado.
+      if(morphToSquare<.99){
+        ctx.save();ctx.globalAlpha=blueMorphIn*(1-blueMorphOut)*(1-morphToSquare);
+        ctx.shadowBlur=0;ctx.beginPath();ctx.arc(0,0,24,0,Math.PI*2);
+        ctx.fillStyle="#071321";ctx.fill();ctx.strokeStyle="#8CCBFF";ctx.lineWidth=4;ctx.stroke();
+        ctx.restore();
+      }
+      // Pequenos estilhaços caem do quadrado antes do golpe final.
+      if(t>9200&&t<10200){
+        const p=clamp((t-9200)/1000,0,1);
+        for(let i=0;i<4;i++){
+          const a=Math.PI/4+i*Math.PI/2;
+          ctx.save();ctx.globalAlpha=(1-p)*.9;ctx.translate(moveX+Math.cos(a)*mix(68,118,p),moveY+Math.sin(a)*mix(68,118,p)+p*25);
+          ctx.rotate(p*(i%2?2:-2));ctx.fillStyle="#168BFF";ctx.strokeStyle="#DDF5FF";ctx.lineWidth=1.5;
+          ctx.beginPath();ctx.moveTo(-9,-9);ctx.lineTo(10,-4);ctx.lineTo(4,11);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+        }
       }
       ctx.restore();
     }
@@ -304,8 +329,8 @@
       }
       // Quando o Boss é destruído, os quatro orbitais são puxados para o centro
       // e desaparecem junto com a energia azul.
-      if(t>=8250){
-        const collapse=smooth((t-8250)/430);
+      if(t>=10000){
+        const collapse=smooth((t-10000)/430);
         x=mix(x,0,collapse);y=mix(y,0,collapse);
       }
       ctx.save();ctx.globalAlpha=1-bossFade;
@@ -367,14 +392,14 @@
 
     // O jogador da Fase 3 surge branco, concentra toda a energia e dispara
     // um raio ramificado no estilo do efeito elétrico original.
-    const playerAppear=smooth((t-6900)/350);
-    const charge=smooth((t-7350)/850);
-    const strike=smooth((t-8200)/260);
+    const playerAppear=smooth((t-9200)/450);
+    const charge=smooth((t-9500)/900);
+    const strike=smooth((t-10000)/260);
     const playerX=-150,playerY=150;
     if(playerAppear>0){
       ctx.save();ctx.globalAlpha=playerAppear;
       // energia sendo drenada para o golpe final
-      if(t>=7350&&t<8650){
+      if(t>=9500&&t<10850){
         const pulse=.5+.5*Math.sin(t*.025);
         ctx.strokeStyle="rgba(88,191,255,"+(.25+charge*.55)+")";
         ctx.lineWidth=1.5+charge*2;ctx.shadowColor="#58BFFF";ctx.shadowBlur=10+charge*14;
@@ -386,8 +411,8 @@
         }
       }
       // Raio principal, em segmentos angulares, atingindo diretamente o Boss.
-      if(t>=8050&&t<8900){
-        const boltT=clamp((t-8050)/180,0,1);
+      if(t>=9950&&t<10900){
+        const boltT=clamp((t-9950)/180,0,1);
         const points=[[playerX,playerY],[-112,111],[-91,90],[-65,65],[-48,42],[-22,30],[0,0]];
         ctx.save();ctx.globalAlpha=(1-boltT*.18)*strike;
         ctx.lineCap="round";ctx.lineJoin="round";
@@ -399,7 +424,7 @@
       }
       // Mesmo círculo branco do jogador da Fase 3. Ao entregar toda a energia,
       // perde o brilho branco e fica vermelho, exausto após o último golpe.
-      const drained=smooth((t-8460)/420);
+      const drained=smooth((t-10450)/520);
       const playerColor=drained>0?"#FF2525":"#FFFFFF";
       ctx.shadowColor=drained>0?"#35000A":"#FFFFFF";
       ctx.shadowBlur=drained>0?3*(1-drained):18*(1-charge*.85);
@@ -421,8 +446,8 @@
 
     // A forma vermelha já está presente antes do raio; o golpe a desperta.
 
-    if(t>=8250&&t<9200){
-      const e=clamp((t-8250)/950,0,1);
+    if(t>=10100&&t<11200){
+      const e=clamp((t-10100)/1100,0,1);
       const radius=18+e*175;
       ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=1-e*.55;
       const flash=ctx.createRadialGradient(0,0,2,0,0,radius);
@@ -444,8 +469,8 @@
     ctx.textAlign="center";ctx.textBaseline="middle";
     const labelY=cy+165*scale;
     if(t<2450){ctx.fillStyle="rgba(220,240,255,.82)";ctx.font="800 "+Math.max(11,12*scale)+"px Arial";ctx.fillText("OS MINIONS SE VOLTAM CONTRA O BOSS",cx,labelY);}
-    else if(t>=7600&&t<9900){ctx.fillStyle="#FF3948";ctx.font="900 "+Math.max(17,22*scale)+"px Arial";ctx.fillText("VOCÊ ACHOU QUE ACABOU?",cx,labelY);}
-    else if(t>=9900){ctx.fillStyle="#FF3948";ctx.font="900 "+Math.max(16,20*scale)+"px Arial";ctx.fillText("VOCÊS ME DERAM UMA NOVA FORMA.",cx,labelY);}
+    else if(t>=9400&&t<12000){ctx.fillStyle="#FF3948";ctx.font="900 "+Math.max(17,22*scale)+"px Arial";ctx.fillText("VOCÊ ACHOU QUE ACABOU?",cx,labelY);}
+    else if(t>=12000){ctx.fillStyle="#FF3948";ctx.font="900 "+Math.max(16,20*scale)+"px Arial";ctx.fillText("VOCÊS ME DERAM UMA NOVA FORMA.",cx,labelY);}
   }
   function close(){
     if(!overlay)return;
