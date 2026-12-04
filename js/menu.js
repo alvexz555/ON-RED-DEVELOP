@@ -102,7 +102,11 @@
     }
     function openPanel(id) {
         if (home) home.classList.add("hidden");
-        panels.forEach(panel => panel.classList.toggle("hidden", panel.id !== id));
+        panels.forEach(panel => {
+            const isSelected = panel.id === id;
+            panel.classList.toggle("hidden", !isSelected);
+            if (isSelected) panel.scrollTop = 0;
+        });
         if (globalBackButton) globalBackButton.classList.remove("hidden");
         refreshRecords();
     }
