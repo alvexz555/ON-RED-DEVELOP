@@ -504,24 +504,18 @@ button {
     line-height: 1.55;
 }
 
+/* O botão de reviver reutiliza exatamente a linguagem visual do retry. */
 .revive-button {
     min-height: 55px;
-    color: #FFFFFF;
-    background: #E92735;
-    box-shadow: 0 0 20px rgba(233, 39, 53, 0.16);
-}
-
-.revive-button:hover {
-    background: #FF3545;
 }
 
 .revive-button:focus-visible {
-    outline: 2px solid #A7DEFF;
+    outline: 2px solid #FFFFFF;
     outline-offset: 3px;
 }
 
 .revive-button span {
-    font-size: 19px;
+    font-size: 22px;
     line-height: 1;
 }
 
