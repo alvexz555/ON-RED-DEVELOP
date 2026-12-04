@@ -7,6 +7,7 @@
     const $ = id => document.getElementById(id);
     const panels = ["phasesPanel", "cutscenesPanel", "recordsPanel", "instructionsPanel", "settingsPanel"].map($).filter(Boolean);
     const home = $("menuHome");
+    let globalBackButton = null;
     const container = $("mainMenu");
     const bestScore = $("bestScore");
     const RECORD_KEYS = {
@@ -97,10 +98,12 @@
     function closePanels() {
         panels.forEach(panel => panel.classList.add("hidden"));
         if (home) home.classList.remove("hidden");
+        if (globalBackButton) globalBackButton.classList.add("hidden");
     }
     function openPanel(id) {
         if (home) home.classList.add("hidden");
         panels.forEach(panel => panel.classList.toggle("hidden", panel.id !== id));
+        if (globalBackButton) globalBackButton.classList.remove("hidden");
         refreshRecords();
     }
     function showMenu() {
@@ -358,7 +361,16 @@
                 panel.appendChild(back);
             }
         });
-        // Delegação única para botões existentes e criados automaticamente.
+        // Botão global fixo: permanece visível mesmo quando o conteúdo do painel rola.
+        globalBackButton = document.createElement("button");
+        globalBackButton.type = "button";
+        globalBackButton.className = "menu-button menu-back global-menu-back hidden";
+        globalBackButton.dataset.menuBack = "";
+        globalBackButton.textContent = "VOLTAR";
+        globalBackButton.setAttribute("aria-label", "Voltar ao menu anterior");
+        container.appendChild(globalBackButton);
+
+        // Delegação única para o botão global e eventuais botões internos.
         let lastBackTouch = 0;
         container.addEventListener("pointerup", event => {
             const button = event.target.closest("[data-menu-back]");
