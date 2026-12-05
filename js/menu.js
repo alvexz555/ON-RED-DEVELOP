@@ -352,7 +352,14 @@
         phaseTransitionLocked = true;
         showMenu();
         closePanels();
-        window.ONREDBossCutscenePreview.play();
+        window.ONREDBossCutscenePreview.play(() => {
+            phaseTransitionLocked = false;
+            if (window.ONREDFinalEnding && typeof window.ONREDFinalEnding.show === "function") {
+                window.ONREDFinalEnding.show();
+            } else {
+                showRuntimeError("A tela de encerramento não foi carregada.");
+            }
+        });
         const originalOpen = window.ONREDMenu?.openCutscenesPanel;
         window.ONREDMenu = window.ONREDMenu || {};
         window.ONREDMenu.openCutscenesPanel = () => {
