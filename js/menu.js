@@ -344,15 +344,16 @@
         return true;
     }
     function playFinalBossCutscenePreview() {
-        if (phaseTransitionLocked) return;
+        // A prévia é independente do estado da campanha: nunca deve ser
+        // bloqueada por uma trava deixada por uma transição anterior.
+        phaseTransitionLocked = false;
         if (!window.ONREDBossCutscenePreview || typeof window.ONREDBossCutscenePreview.play !== "function") {
             showRuntimeError("A prévia da cutscene final não foi carregada.");
             return;
         }
-        phaseTransitionLocked = true;
         showMenu();
         closePanels();
-        window.ONREDBossCutscenePreview.play(() => {
+        const started = window.ONREDBossCutscenePreview.play(() => {
             phaseTransitionLocked = false;
             if (window.ONREDFinalEnding && typeof window.ONREDFinalEnding.show === "function") {
                 window.ONREDFinalEnding.show();
@@ -360,13 +361,12 @@
                 showRuntimeError("A tela de encerramento não foi carregada.");
             }
         });
-        const originalOpen = window.ONREDMenu?.openCutscenesPanel;
-        window.ONREDMenu = window.ONREDMenu || {};
-        window.ONREDMenu.openCutscenesPanel = () => {
+        if (started === false) {
             phaseTransitionLocked = false;
-            if (originalOpen) originalOpen();
-            else openPanel("cutscenesPanel");
-        };
+            showRuntimeError("A cutscene já está em execução. Feche a cena atual antes de iniciar outra.");
+            return;
+        }
+        phaseTransitionLocked = true;
     }
 
     function initialize() {
