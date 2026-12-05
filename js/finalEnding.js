@@ -42,7 +42,7 @@
     const cx=W/2,cy=H/2;
     for(let i=0;i<125;i++){
       const a=Math.random()*Math.PI*2,dist=25+Math.random()*110;
-      particles.push({x:cx+Math.cos(a)*dist,y:cy+Math.sin(a)*dist,vx:Math.cos(a)*(18+Math.random()*85),vy:Math.sin(a)*(18+Math.random()*85),r:1+Math.random()*2.4,life:.65+Math.random()*.7});
+      particles.push({x:cx+Math.cos(a)*dist,y:cy+Math.sin(a)*dist,vx:Math.cos(a)*(75+Math.random()*115),vy:Math.sin(a)*(75+Math.random()*115),r:1.2+Math.random()*2.6,life:1.35+Math.random()*.85});
     }
   }
   function draw(now){
@@ -50,7 +50,7 @@
     const elapsed=(now-started)/1000;
     ctx.clearRect(0,0,W,H);
     const cx=W/2,cy=H/2;
-    const logoFade=Math.max(0,1-elapsed/1.25);
+    const logoFade=elapsed<.65?1:Math.max(0,1-(elapsed-.65)/1.45);
     if(logoFade>0){
       ctx.save();ctx.globalAlpha=logoFade;
       ctx.textAlign="center";ctx.textBaseline="middle";
@@ -68,7 +68,7 @@
       ctx.beginPath();ctx.arc(p.x+p.vx*age,p.y+p.vy*age,p.r*(1-age/p.life),0,Math.PI*2);ctx.fill();
     }
     ctx.globalAlpha=1;ctx.shadowBlur=0;
-    if(elapsed<2.4)raf=requestAnimationFrame(draw);
+    if(elapsed<3.55)raf=requestAnimationFrame(draw);
     else reveal();
   }
   function reveal(){
