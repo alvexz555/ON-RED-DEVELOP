@@ -438,87 +438,96 @@
     const playerX=-150,playerY=150;
     if(playerAppear>0){
       ctx.save();ctx.globalAlpha=playerAppear;
-      // energia sendo drenada para o golpe final
-      if(t>=9500&&t<10850){
-        const pulse=.5+.5*Math.sin(t*.025);
-        ctx.strokeStyle="rgba(88,191,255,"+(.2+charge*.3)+")";
-        ctx.lineWidth=1.5;ctx.shadowColor="#58BFFF";ctx.shadowBlur=8+charge*10;
-        ctx.beginPath();
-        ctx.arc(playerX,playerY,15+charge*13+pulse*2,0,Math.PI*2);
-        ctx.stroke();
-      }
-      // Raio principal, em segmentos angulares, atingindo diretamente o Boss.
-      if(t>=9950&&t<10900){
-        const boltT=clamp((t-9950)/180,0,1);
-        const flicker=.88+.12*Math.sin(t*.075);
-        const main=[
-          [playerX,playerY],[-137,139],[-124,126],[-128,111],
-          [-108,103],[-101,82],[-82,76],[-75,57],
-          [-54,52],[-47,33],[-27,27],[-19,11],[-7,8],[0,0]
-        ];
-        const branches=[
-          {from:6,pts:[[-68,91],[-50,98],[-39,112]]},
-          {from:8,pts:[[-65,39],[-82,28],[-91,11]]},
-          {from:9,pts:[[-34,45],[-20,53],[-8,51]]},
-          {from:11,pts:[[-30,2],[-35,-13],[-28,-25]]}
-        ];
-        ctx.save();ctx.globalAlpha=(1-boltT*.12)*strike*flicker;
-        ctx.lineCap="round";ctx.lineJoin="round";
-        // Descarga espessa, com halo largo e ramificações bem visíveis.
-        ctx.strokeStyle="rgba(8,91,220,.62)";ctx.lineWidth=31;
-        ctx.shadowColor="#087CFF";ctx.shadowBlur=42;
-        ctx.beginPath();main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        for(const branch of branches){
-          ctx.beginPath();ctx.moveTo(main[branch.from][0],main[branch.from][1]);
-          branch.pts.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();
-        }
-        ctx.strokeStyle="#168BFF";ctx.lineWidth=17;ctx.shadowBlur=25;
-        ctx.beginPath();main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        ctx.lineWidth=7;ctx.strokeStyle="#8AD8FF";ctx.shadowColor="#58BFFF";ctx.shadowBlur=14;
-        ctx.beginPath();main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        // O núcleo branco acompanha só o eixo principal, sem virar um fio isolado.
-        ctx.strokeStyle="#F2FDFF";ctx.lineWidth=3.2;ctx.shadowColor="#DDF7FF";ctx.shadowBlur=10;
-        ctx.beginPath();main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        for(const branch of branches){
-          ctx.strokeStyle="#58BFFF";ctx.lineWidth=5;ctx.shadowBlur=12;
-          ctx.beginPath();ctx.moveTo(main[branch.from][0],main[branch.from][1]);
-          branch.pts.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();
-        }
-        // Clarão de contato mais compacto, com arcos irregulares de descarga.
-        const impact=ctx.createRadialGradient(0,0,1,0,0,38);
-        impact.addColorStop(0,"rgba(255,255,255,.98)");
-        impact.addColorStop(.24,"rgba(221,247,255,.82)");
-        impact.addColorStop(.58,"rgba(88,191,255,.38)");
-        impact.addColorStop(1,"rgba(22,139,255,0)");
-        ctx.globalCompositeOperation="lighter";
-        ctx.fillStyle=impact;ctx.beginPath();ctx.arc(0,0,38,0,Math.PI*2);ctx.fill();
-        ctx.strokeStyle="#DDF7FF";ctx.lineWidth=2.2;ctx.shadowBlur=14;
-        for(let k=0;k<7;k++){
-          const a=k*Math.PI*2/7+t*.003;
-          ctx.beginPath();ctx.moveTo(Math.cos(a)*12,Math.sin(a)*12);
-          ctx.lineTo(Math.cos(a+.16)*24,Math.sin(a+.16)*24);
-          ctx.lineTo(Math.cos(a-.07)*34,Math.sin(a-.07)*34);ctx.stroke();
-        }
-        ctx.restore();
-      }
-      // Mesmo círculo branco do jogador da Fase 3. Ao entregar toda a energia,
-      // perde o brilho branco e fica vermelho, exausto após o último golpe.
+      // O jogador usa exatamente a identidade visual da Fase 1:
+      // círculo vermelho, brilho vermelho e pequeno reflexo branco no canto.
       const drained=smooth((t-10450)/520);
-      const playerColor=drained>0?"#FF2525":"#FFFFFF";
-      ctx.shadowColor=drained>0?"#35000A":"#FFFFFF";
-      ctx.shadowBlur=drained>0?3*(1-drained):18*(1-charge*.85);
-      ctx.beginPath();ctx.arc(playerX,playerY,12,0,Math.PI*2);
-      ctx.fillStyle=playerColor;ctx.fill();
+      const playerGlow=mix(22,7,drained);
+      ctx.save();
+      ctx.shadowColor="#ff2525";
+      ctx.shadowBlur=playerGlow;
+      ctx.beginPath();
+      ctx.arc(playerX,playerY,12,0,Math.PI*2);
+      ctx.fillStyle="#ff2525";
+      ctx.fill();
       ctx.shadowBlur=0;
-      if(drained<.85){
-        ctx.globalAlpha*=1-drained;
-        ctx.beginPath();ctx.arc(playerX,playerY,4,0,Math.PI*2);
-        ctx.fillStyle="#FFFFFF";ctx.fill();
-      }
-      // Aura residual vermelha, pequena e fraca, não uma esfera gigante.
-      if(drained>.1){
-        ctx.globalAlpha=drained*.65;ctx.strokeStyle="#6B0010";ctx.lineWidth=2;
-        ctx.beginPath();ctx.arc(playerX,playerY,16,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(playerX-4,playerY-4,12*.3,0,Math.PI*2);
+      ctx.fillStyle="rgba(255,255,255,0.65)";
+      ctx.fill();
+      ctx.restore();
+
+      // Descarga elétrica redesenhada no padrão da Fase 3:
+      // um eixo principal nítido, poucas ramificações e brilho controlado.
+      if(t>=9950&&t<10900){
+        const boltProgress=smooth((t-9950)/95);
+        const flicker=.94+.06*Math.sin(t*.055);
+        const raw=[
+          [playerX,playerY],[-139,139],[-132,124],[-113,116],
+          [-107,98],[-88,91],[-79,72],[-61,65],
+          [-55,46],[-36,39],[-27,20],[-10,14],[0,0]
+        ];
+        const points=raw.map((p,i)=>{
+          const amount=i===0||i===raw.length-1?0:Math.sin(t*.018+i*2.17)*2.2;
+          return [mix(playerX,p[0],boltProgress)+amount,mix(playerY,p[1],boltProgress)+amount*.65];
+        });
+        const branches=[
+          {from:3,pts:[[-121,137],[-113,146]]},
+          {from:6,pts:[[-91,57],[-101,46]]},
+          {from:9,pts:[[-20,52],[-8,59]]}
+        ];
+        ctx.save();
+        ctx.globalAlpha=flicker;
+        ctx.lineCap="round";
+        ctx.lineJoin="round";
+
+        // Halo azul fino, sem aquele tubo luminoso exagerado.
+        ctx.strokeStyle="rgba(22,139,255,.42)";
+        ctx.lineWidth=12;
+        ctx.shadowColor="#168BFF";
+        ctx.shadowBlur=18;
+        ctx.beginPath();
+        points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+        ctx.stroke();
+
+        // Corpo da descarga.
+        ctx.strokeStyle="#168BFF";
+        ctx.lineWidth=5;
+        ctx.shadowBlur=10;
+        ctx.beginPath();
+        points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+        ctx.stroke();
+
+        // Núcleo ciano curto e irregular, não um fio branco contínuo.
+        ctx.strokeStyle="#A8F3FF";
+        ctx.lineWidth=1.8;
+        ctx.shadowColor="#58BFFF";
+        ctx.shadowBlur=7;
+        ctx.beginPath();
+        points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+        ctx.stroke();
+
+        for(const branch of branches){
+          const origin=points[branch.from];
+          ctx.strokeStyle="#58BFFF";
+          ctx.lineWidth=2.2;
+          ctx.shadowBlur=9;
+          ctx.beginPath();
+          ctx.moveTo(origin[0],origin[1]);
+          branch.pts.forEach(p=>ctx.lineTo(p[0],p[1]));
+          ctx.stroke();
+        }
+
+        // Contato pontual no Boss, sem anel de faíscas decorativas.
+        ctx.globalCompositeOperation="lighter";
+        const impact=ctx.createRadialGradient(0,0,1,0,0,19);
+        impact.addColorStop(0,"rgba(230,251,255,.9)");
+        impact.addColorStop(.35,"rgba(88,191,255,.48)");
+        impact.addColorStop(1,"rgba(22,139,255,0)");
+        ctx.fillStyle=impact;
+        ctx.beginPath();
+        ctx.arc(0,0,19,0,Math.PI*2);
+        ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
     }
