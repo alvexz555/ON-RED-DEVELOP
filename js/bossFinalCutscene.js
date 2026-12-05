@@ -419,8 +419,12 @@
         angle=mix(attackA,regroupA,regroupT);
         dist=mix(bossR-14,148,regroupT);
       }
+      // Depois da última investida, os Minions deixam a arena antes do raio.
+      // Cada um segue sua própria direção de saída, deslizando até fora do enquadramento.
+      const exitT=smooth((t-8750)/700);
+      dist=mix(dist,dist+190,exitT);
       const x=Math.cos(angle)*dist,y=Math.sin(angle)*dist;
-      // Some durante a retirada e volta a aparecer quando a formação está pronta.
+      // Some durante a retirada inicial e volta a aparecer quando a formação está pronta.
       const vanish=smooth((t-1350)/620);
       const returnIn=smooth((t-2450)/430);
       let alpha=(1-vanish)+returnIn;
@@ -428,6 +432,7 @@
       if(t>=attackStart)alpha=1;
       if(t>=6100)alpha=1-bossFade;
       alpha*=1-bossFade;
+      alpha*=1-exitT;
       if(alpha>0.01){
         ctx.save();ctx.globalAlpha=alpha;
         ctx.shadowColor="#58BFFF";ctx.shadowBlur=12;
