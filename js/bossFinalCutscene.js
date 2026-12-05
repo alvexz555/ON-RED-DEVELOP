@@ -3,7 +3,7 @@
  */
 (() => {
   "use strict";
-  let overlay=null,canvas=null,ctx=null,raf=0,startedAt=0;
+  let overlay=null,canvas=null,ctx=null,raf=0,startedAt=0,onComplete=null;
   let width=0,height=0,dpr=1;
   const DURATION=16500;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -693,6 +693,8 @@
     if(!overlay)return;
     cancelAnimationFrame(raf);window.removeEventListener("resize",resize);
     overlay.remove();overlay=null;canvas=null;ctx=null;
+    const done=onComplete;onComplete=null;
+    if(typeof done==="function"){done();return;}
     if(window.ONREDMenu)window.ONREDMenu.openCutscenesPanel?.();
   }
   function frame(now){
@@ -702,8 +704,9 @@
     if(elapsed>=DURATION){close();return;}
     raf=requestAnimationFrame(frame);
   }
-  function play(){
+  function play(done){
     if(overlay)return;
+    onComplete=typeof done==="function"?done:null;
     startedAt=0;
     overlay=document.createElement("div");overlay.id="onRedFinalBossCutscene";
     overlay.style.cssText="position:fixed;inset:0;z-index:500;background:#020307;overflow:hidden;display:block;";
