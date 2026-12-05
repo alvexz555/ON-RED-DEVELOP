@@ -466,77 +466,114 @@
       ctx.fill();
       ctx.restore();
 
-      // Descarga elétrica redesenhada no padrão da Fase 3:
-      // um eixo principal nítido, poucas ramificações e brilho controlado.
+      // Raio evoluído: conserva o zigue-zague orgânico da Fase 3,
+      // mas ganha um tronco mais agressivo, ramificações e descargas de retorno.
       if(t>=9950&&t<10900){
-        const boltProgress=smooth((t-9950)/95);
-        const flicker=.94+.06*Math.sin(t*.055);
-        const raw=[
-          [playerX,playerY],[-139,139],[-132,124],[-113,116],
-          [-107,98],[-88,91],[-79,72],[-61,65],
-          [-55,46],[-36,39],[-27,20],[-10,14],[0,0]
-        ];
-        const points=raw.map((p,i)=>{
-          const amount=i===0||i===raw.length-1?0:Math.sin(t*.018+i*2.17)*2.2;
-          return [mix(playerX,p[0],boltProgress)+amount,mix(playerY,p[1],boltProgress)+amount*.65];
-        });
+        const boltProgress=smooth((t-9950)/115);
+        const fadeOut=1-smooth((t-10680)/220);
+        const flicker=.88+.12*Math.sin(t*.061)+.05*Math.sin(t*.137);
+        const dx=0-playerX,dy=0-playerY,length=Math.hypot(dx,dy)||1;
+        const nx=-dy/length,ny=dx/length;
+        const points=[];
+        for(let i=0;i<=10;i++){
+          const p=i/10;
+          const baseX=playerX+dx*p,baseY=playerY+dy*p;
+          const envelope=Math.sin(Math.PI*p);
+          const jitter=(i===0||i===10)?0:
+            (Math.sin(t*.025+i*2.31)*7+Math.sin(t*.047+i*4.7)*3.2)*envelope;
+          points.push([
+            mix(playerX,baseX,boltProgress)+nx*jitter,
+            mix(playerY,baseY,boltProgress)+ny*jitter
+          ]);
+        }
         const branches=[
-          {from:3,pts:[[-121,137],[-113,146]]},
-          {from:6,pts:[[-91,57],[-101,46]]},
-          {from:9,pts:[[-20,52],[-8,59]]}
+          {from:2,side:-1,len:30,angle:-.9},
+          {from:4,side:1,len:36,angle:.82},
+          {from:6,side:-1,len:28,angle:-.72},
+          {from:8,side:1,len:24,angle:.95}
         ];
+        const trace=pts=>{
+          ctx.beginPath();
+          pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+          ctx.stroke();
+        };
+        const branchPaths=branches.map((b,index)=>{
+          const origin=points[b.from];
+          const direction=Math.atan2(dy,dx)+b.angle*b.side;
+          const reach=b.len*(.78+.22*Math.sin(t*.04+index*2));
+          return [
+            origin,
+            [origin[0]+Math.cos(direction)*reach*.48+nx*Math.sin(t*.03+index)*4,
+             origin[1]+Math.sin(direction)*reach*.48+ny*Math.sin(t*.03+index)*4],
+            [origin[0]+Math.cos(direction)*reach,
+             origin[1]+Math.sin(direction)*reach]
+          ];
+        });
         ctx.save();
-        ctx.globalAlpha=flicker;
+        ctx.globalAlpha=clamp(flicker,0,1)*fadeOut;
         ctx.lineCap="round";
         ctx.lineJoin="round";
+        ctx.globalCompositeOperation="lighter";
 
-        // Halo azul fino, sem aquele tubo luminoso exagerado.
-        ctx.strokeStyle="rgba(22,139,255,.42)";
-        ctx.lineWidth=12;
+        // Aura ampla e difusa, como uma descarga de potência superior.
+        ctx.strokeStyle="rgba(22,139,255,.24)";
+        ctx.lineWidth=22;
         ctx.shadowColor="#168BFF";
-        ctx.shadowBlur=18;
-        ctx.beginPath();
-        points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
-        ctx.stroke();
+        ctx.shadowBlur=28;
+        trace(points);
 
-        // Corpo da descarga.
+        // Corpo azul principal, espesso e irregular.
         ctx.strokeStyle="#168BFF";
-        ctx.lineWidth=5;
-        ctx.shadowBlur=10;
-        ctx.beginPath();
-        points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
-        ctx.stroke();
+        ctx.lineWidth=8;
+        ctx.shadowBlur=19;
+        trace(points);
 
-        // Núcleo ciano curto e irregular, não um fio branco contínuo.
-        ctx.strokeStyle="#A8F3FF";
-        ctx.lineWidth=1.8;
-        ctx.shadowColor="#58BFFF";
-        ctx.shadowBlur=7;
-        ctx.beginPath();
-        points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
-        ctx.stroke();
+        // Núcleo quase branco, quebrado em segmentos para manter a textura elétrica.
+        ctx.strokeStyle="#C9F7FF";
+        ctx.lineWidth=2.7;
+        ctx.shadowColor="#8CEBFF";
+        ctx.shadowBlur=11;
+        trace(points);
 
-        for(const branch of branches){
-          const origin=points[branch.from];
-          ctx.strokeStyle="#58BFFF";
-          ctx.lineWidth=2.2;
-          ctx.shadowBlur=9;
-          ctx.beginPath();
-          ctx.moveTo(origin[0],origin[1]);
-          branch.pts.forEach(p=>ctx.lineTo(p[0],p[1]));
-          ctx.stroke();
+        // Descargas laterais em diferentes comprimentos.
+        for(let i=0;i<branchPaths.length;i++){
+          const branch=branchPaths[i];
+          ctx.strokeStyle=i%2?"#58BFFF":"#A8F3FF";
+          ctx.lineWidth=i%2?3:2.2;
+          ctx.shadowColor="#58BFFF";
+          ctx.shadowBlur=13;
+          trace(branch);
+          if(i===1||i===2){
+            const tip=branch[1];
+            const forkAngle=Math.atan2(branch[2][1]-branch[1][1],branch[2][0]-branch[1][0])+(i===1?.8:-.8);
+            const forkLen=13+4*Math.sin(t*.05+i);
+            ctx.lineWidth=1.6;
+            trace([tip,[tip[0]+Math.cos(forkAngle)*forkLen,tip[1]+Math.sin(forkAngle)*forkLen]]);
+          }
         }
 
-        // Contato pontual no Boss, sem anel de faíscas decorativas.
-        ctx.globalCompositeOperation="lighter";
-        const impact=ctx.createRadialGradient(0,0,1,0,0,19);
-        impact.addColorStop(0,"rgba(230,251,255,.9)");
-        impact.addColorStop(.35,"rgba(88,191,255,.48)");
+        // O ponto de impacto pulsa em azul-branco e solta pequenas faíscas.
+        const impactPulse=.8+.2*Math.sin(t*.09);
+        const impact=ctx.createRadialGradient(0,0,1,0,0,30*impactPulse);
+        impact.addColorStop(0,"rgba(255,255,255,.98)");
+        impact.addColorStop(.24,"rgba(168,243,255,.88)");
+        impact.addColorStop(.58,"rgba(22,139,255,.42)");
         impact.addColorStop(1,"rgba(22,139,255,0)");
         ctx.fillStyle=impact;
         ctx.beginPath();
-        ctx.arc(0,0,19,0,Math.PI*2);
+        ctx.arc(0,0,30*impactPulse,0,Math.PI*2);
         ctx.fill();
+        for(let k=0;k<8;k++){
+          const a=k*Math.PI/4+t*.012;
+          const inner=9,outer=18+(k%3)*5;
+          ctx.strokeStyle=k%2?"#58BFFF":"#E8FAFF";
+          ctx.lineWidth=k%2?2:2.8;
+          ctx.shadowBlur=12;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a)*inner,Math.sin(a)*inner);
+          ctx.lineTo(Math.cos(a+.08)*outer,Math.sin(a+.08)*outer);
+          ctx.stroke();
+        }
         ctx.restore();
       }
       ctx.restore();
