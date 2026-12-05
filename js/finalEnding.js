@@ -50,7 +50,7 @@
     const elapsed=(now-started)/1000;
     ctx.clearRect(0,0,W,H);
     const cx=W/2,cy=H/2;
-    const logoFade=elapsed<.65?1:Math.max(0,1-(elapsed-.65)/1.45);
+    const logoFade=elapsed<2.65?1:Math.max(0,1-(elapsed-2.65)/1.35);
     if(logoFade>0){
       ctx.save();ctx.globalAlpha=logoFade;
       ctx.textAlign="center";ctx.textBaseline="middle";
@@ -68,7 +68,7 @@
       ctx.beginPath();ctx.arc(p.x+p.vx*age,p.y+p.vy*age,p.r*(1-age/p.life),0,Math.PI*2);ctx.fill();
     }
     ctx.globalAlpha=1;ctx.shadowBlur=0;
-    if(elapsed<3.55)raf=requestAnimationFrame(draw);
+    if(elapsed<4.25)raf=requestAnimationFrame(draw);
     else reveal();
   }
   function reveal(){
