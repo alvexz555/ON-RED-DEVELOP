@@ -441,14 +441,11 @@
       // energia sendo drenada para o golpe final
       if(t>=9500&&t<10850){
         const pulse=.5+.5*Math.sin(t*.025);
-        ctx.strokeStyle="rgba(88,191,255,"+(.25+charge*.55)+")";
-        ctx.lineWidth=1.5+charge*2;ctx.shadowColor="#58BFFF";ctx.shadowBlur=10+charge*14;
-        for(let k=0;k<5;k++){
-          const a=-.55+k*.28;
-          ctx.beginPath();ctx.moveTo(playerX,playerY);
-          ctx.lineTo(playerX+Math.cos(a)*mix(25,70,charge),playerY+Math.sin(a)*mix(25,70,charge));
-          ctx.stroke();
-        }
+        ctx.strokeStyle="rgba(88,191,255,"+(.2+charge*.3)+")";
+        ctx.lineWidth=1.5;ctx.shadowColor="#58BFFF";ctx.shadowBlur=8+charge*10;
+        ctx.beginPath();
+        ctx.arc(playerX,playerY,15+charge*13+pulse*2,0,Math.PI*2);
+        ctx.stroke();
       }
       // Raio principal, em segmentos angulares, atingindo diretamente o Boss.
       if(t>=9950&&t<10900){
@@ -460,8 +457,6 @@
           [-54,52],[-47,33],[-27,27],[-19,11],[-7,8],[0,0]
         ];
         const branches=[
-          {from:2,pts:[[-145,113],[-151,94],[-143,79]]},
-          {from:4,pts:[[-121,88],[-139,79],[-147,61]]},
           {from:6,pts:[[-68,91],[-50,98],[-39,112]]},
           {from:8,pts:[[-65,39],[-82,28],[-91,11]]},
           {from:9,pts:[[-34,45],[-20,53],[-8,51]]},
