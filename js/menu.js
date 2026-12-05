@@ -400,7 +400,7 @@
         bindMenuAction("phaseTwoTrainingButton", () => startMode("training", 2));
         bindMenuAction("phaseThreeTrainingButton", () => startMode("training", 3));
         bindMenuAction("phasesButton", () => openPanel("phasesPanel"));
-        bindMenuAction("cutscenesButton", () => openPanel("cutscenesPanel"));
+        bindMenuAction("cutscenesButton", () => { phaseTransitionLocked = false; openPanel("cutscenesPanel"); });
         bindMenuAction("previewCutsceneOneButton", () => playCutscenePreview(1));
         bindMenuAction("previewCutsceneTwoButton", () => playCutscenePreview(2));
         bindMenuAction("previewFinalBossCutsceneButton", playFinalBossCutscenePreview);
