@@ -557,8 +557,7 @@
     ctx.textAlign="center";ctx.textBaseline="middle";
     const labelY=cy+185*scale;
     if(t<2450){ctx.fillStyle="rgba(220,240,255,.82)";ctx.font="800 "+Math.max(11,12*scale)+"px Arial";ctx.fillText("OS MINIONS SE VOLTAM CONTRA O BOSS",cx,labelY);}
-    else if(t>=9400&&t<12000){ctx.fillStyle="#FF3948";ctx.font="900 "+Math.max(17,22*scale)+"px Arial";ctx.fillText("VOCÊ ACHOU QUE ACABOU?",cx,labelY);}
-    else if(t>=12000){ctx.fillStyle="#FF3948";ctx.font="900 "+Math.max(16,20*scale)+"px Arial";ctx.fillText("VOCÊS ME DERAM UMA NOVA FORMA.",cx,labelY);}
+    else if(t>=12000){ctx.fillStyle="#FF3948";ctx.font="900 "+Math.max(17,22*scale)+"px Arial";ctx.fillText("VOCÊ ACHA QUE ACABOU?",cx,labelY);}
   }
   function close(){
     if(!overlay)return;
