@@ -326,10 +326,10 @@
             if (window.ONREDPhase3Game) window.ONREDPhase3Game.exit();
             phaseTransitionLocked = true;
             const showEnding = () => {
+                phaseTransitionLocked = false;
                 if (window.ONREDFinalEnding && typeof window.ONREDFinalEnding.show === "function") {
                     window.ONREDFinalEnding.show();
                 } else {
-                    phaseTransitionLocked = false;
                     showRuntimeError("A tela de encerramento não foi carregada.");
                 }
             };
