@@ -652,9 +652,15 @@
       ctx.fillStyle="#FF3948";
       ctx.font="900 "+Math.max(17,22*scale)+"px Arial";
       ctx.fillText("VOCÊ ACHA QUE ACABOU?",cx,labelY-10*scale);
-      ctx.fillStyle="#FFFFFF";
-      ctx.font="700 "+Math.max(11,14*scale)+"px Arial";
-      ctx.fillText("ISSO FOI SÓ O COMEÇO.",cx,labelY+15*scale);
+      const subtitleFade=smooth((t-12400)/700);
+      if(subtitleFade>0){
+        ctx.save();
+        ctx.globalAlpha=subtitleFade;
+        ctx.fillStyle="#FFFFFF";
+        ctx.font="700 "+Math.max(11,14*scale)+"px Arial";
+        ctx.fillText("ISSO FOI SÓ O COMEÇO.",cx,labelY+15*scale);
+        ctx.restore();
+      }
     }
   }
   function close(){
