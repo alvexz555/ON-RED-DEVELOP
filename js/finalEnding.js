@@ -18,13 +18,13 @@
         <button id="onRedEndContinueButton" type="button" style="width:100%;min-height:48px;border:1px solid rgba(255,255,255,.16);border-radius:7px;background:transparent;color:#ff5968;font-weight:800;font-size:12px;letter-spacing:1px;">CONTINUAR NO MODO INFINITO</button>
       </div>`;
     document.body.appendChild(root);
-    canvas=$("#onRedEndingCanvas");ctx=canvas.getContext("2d");
-    $("#onRedCreativeButton").addEventListener("click",()=>window.open(SITE,"_blank","noopener,noreferrer"));
-    $("#onRedEndMenuButton").addEventListener("click",()=>{
+    canvas=$("onRedEndingCanvas");ctx=canvas.getContext("2d");
+    $("onRedCreativeButton").addEventListener("click",()=>window.open(SITE,"_blank","noopener,noreferrer"));
+    $("onRedEndMenuButton").addEventListener("click",()=>{
       stop();
       window.ONREDMenu?.showMenu?.();
     });
-    $("#onRedEndContinueButton").addEventListener("click",()=>{
+    $("onRedEndContinueButton").addEventListener("click",()=>{
       stop();
       window.ONREDModeManager?.startMode?.("original",1,true);
     });
@@ -73,7 +73,7 @@
   }
   function reveal(){
     if(!root||shown)return;shown=true;
-    const panel=$("#onRedEndingPanel");
+    const panel=$("onRedEndingPanel");
     panel.style.opacity="1";panel.style.transform="translateY(0)";
   }
   function show(){
