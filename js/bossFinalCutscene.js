@@ -255,8 +255,7 @@
       const f=redForm;
       ctx.save();
       ctx.globalAlpha=f;
-      const pulse=1+Math.sin(t*.008)*.018;
-      ctx.scale(pulse,pulse);
+      // Mantém o núcleo estável: sem pulsação de escala.
 
       // Fragmentos dos quatro cantos do quadrado, expulsos pelo núcleo.
       const shardTravel=18+f*42;
