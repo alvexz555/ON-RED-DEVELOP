@@ -92,16 +92,33 @@
         ctx.lineTo(Math.cos(a1)*bossR,Math.sin(a1)*bossR);
         ctx.lineTo(Math.cos(a2)*bossR,Math.sin(a2)*bossR);
         ctx.closePath();ctx.fillStyle="#168BFF";ctx.fill();
-        ctx.strokeStyle="#8CCBFF";ctx.lineWidth=2;ctx.stroke();
+        // Fissura nasce no ponto do impacto, avança em zigue-zague e abre ramificações.
         if(hitIndex>=0&&t>hitAt-500){
           const crack=clamp((t-(hitAt-500))/500,0,1);
           const mid=(a1+a2)/2;
-          ctx.save();ctx.globalAlpha=crack;
-          ctx.strokeStyle="#EAFBFF";ctx.lineWidth=2.2;
-          ctx.beginPath();ctx.moveTo(Math.cos(mid)*12,Math.sin(mid)*12);
-          ctx.lineTo(Math.cos(mid+.12)*30,Math.sin(mid+.12)*30);
-          ctx.lineTo(Math.cos(mid-.08)*48,Math.sin(mid-.08)*48);
-          ctx.lineTo(Math.cos(mid)*bossR*.82,Math.sin(mid)*bossR*.82);ctx.stroke();
+          const rootX=Math.cos(mid)*bossR*.88,rootY=Math.sin(mid)*bossR*.88;
+          const innerX=Math.cos(mid)*8,innerY=Math.sin(mid)*8;
+          const jagged=[
+            [rootX,rootY],
+            [mix(rootX,innerX,.22)+Math.sin(i*4+1)*5,mix(rootY,innerY,.22)+Math.cos(i*3)*4],
+            [mix(rootX,innerX,.43)+Math.cos(i*5)*7,mix(rootY,innerY,.43)+Math.sin(i*6)*6],
+            [mix(rootX,innerX,.67)+Math.sin(i*7)*4,mix(rootY,innerY,.67)+Math.cos(i*8)*5],
+            [innerX,innerY]
+          ];
+          ctx.save();ctx.globalAlpha=crack;ctx.lineCap="round";ctx.lineJoin="round";
+          ctx.strokeStyle="rgba(3,31,65,.85)";ctx.lineWidth=5;
+          ctx.beginPath();jagged.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+          ctx.strokeStyle="#DDF7FF";ctx.lineWidth=1.8;
+          ctx.beginPath();jagged.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+          // Pequenos ramos laterais, com comprimentos diferentes em cada placa.
+          for(let branch=0;branch<2;branch++){
+            const p=jagged[1+branch*2],dir=mid+(branch===0?-.72:.66);
+            ctx.strokeStyle="rgba(221,247,255,.9)";ctx.lineWidth=1.25;
+            ctx.beginPath();ctx.moveTo(p[0],p[1]);
+            ctx.lineTo(p[0]+Math.cos(dir)*mix(2,17,crack),p[1]+Math.sin(dir)*mix(2,17,crack));
+            ctx.lineTo(p[0]+Math.cos(dir+.18)*mix(4,25,crack),p[1]+Math.sin(dir+.18)*mix(4,25,crack));
+            ctx.stroke();
+          }
           ctx.restore();
         }
       }
@@ -120,6 +137,16 @@
         ctx.closePath();ctx.fill();ctx.stroke();
         ctx.restore();
       }
+    }
+    // Contorno externo único: elimina as seis listras radiais internas.
+    if(hexFade<.999){
+      ctx.save();ctx.globalAlpha=1-hexFade;ctx.shadowColor="#168BFF";ctx.shadowBlur=16;
+      ctx.beginPath();
+      for(let i=0;i<6;i++){
+        const a=Math.PI/6+i*Math.PI/3,x=Math.cos(a)*bossR,y=Math.sin(a)*bossR;
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.closePath();ctx.strokeStyle="#8CCBFF";ctx.lineWidth=2.5;ctx.stroke();ctx.restore();
     }
     // As bordas das placas quebradas também desaparecem: nada de hexágono fantasma.
     ctx.shadowBlur=0;
@@ -178,15 +205,20 @@
       const squareCrack=smooth((t-8700)/850);
       if(morphToSquare>.85&&squareCrack>.01){
         ctx.save();ctx.globalAlpha=squareCrack;ctx.shadowBlur=0;
-        ctx.strokeStyle="#EAFBFF";ctx.lineWidth=2.4;
-        const cracks=[
-          [[-8,-72],[-1,-42],[-18,-19],[-7,5]],
-          [[70,-12],[37,-5],[18,16],[4,39]],
-          [[-70,19],[-39,8],[-22,31],[-10,68]],
-          [[18,72],[9,43],[29,21],[17,-4]]
+        const fissures=[
+          {main:[[-9,-72],[-4,-53],[-17,-39],[-8,-22],[-21,-7],[-10,12]],branches:[[-8,-22],[-29,-28],[-38,-43]]},
+          {main:[[72,-13],[53,-8],[39,7],[22,-1],[8,18],[-4,33]],branches:[[39,7],[49,25],[65,31]]},
+          {main:[[-71,19],[-51,12],[-39,29],[-22,19],[-8,40],[-2,69]],branches:[[-39,29],[-48,45],[-62,51]]},
+          {main:[[18,72],[11,52],[27,37],[12,20],[29,5],[17,-13]],branches:[[12,20],[-5,13],[-18,19]]}
         ];
-        for(const path of cracks){
-          ctx.beginPath();path.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        ctx.lineCap="round";ctx.lineJoin="round";
+        for(const fissure of fissures){
+          ctx.strokeStyle="rgba(2,28,58,.9)";ctx.lineWidth=5;
+          ctx.beginPath();fissure.main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+          ctx.strokeStyle="#DDF7FF";ctx.lineWidth=1.7;
+          ctx.beginPath();fissure.main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+          ctx.strokeStyle="rgba(221,247,255,.9)";ctx.lineWidth=1.25;
+          ctx.beginPath();fissure.branches.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
         }
         ctx.restore();
       }
@@ -414,13 +446,51 @@
       // Raio principal, em segmentos angulares, atingindo diretamente o Boss.
       if(t>=9950&&t<10900){
         const boltT=clamp((t-9950)/180,0,1);
-        const points=[[playerX,playerY],[-112,111],[-91,90],[-65,65],[-48,42],[-22,30],[0,0]];
-        ctx.save();ctx.globalAlpha=(1-boltT*.18)*strike;
+        const flicker=.82+.18*Math.sin(t*.075);
+        const main=[
+          [playerX,playerY],[-132,133],[-119,119],[-105,113],
+          [-94,91],[-78,84],[-67,62],[-49,54],[-35,31],[-17,24],[0,0]
+        ];
+        const branches=[
+          {from:2,pts:[[-143,112],[-137,96],[-124,87]]},
+          {from:4,pts:[[-79,104],[-66,111],[-53,108]]},
+          {from:6,pts:[[-82,48],[-96,37],[-101,22]]},
+          {from:8,pts:[[-30,49],[-17,56],[-8,53]]},
+          {from:9,pts:[[-9,12],[8,18],[17,12]]}
+        ];
+        ctx.save();ctx.globalAlpha=(1-boltT*.12)*strike*flicker;
         ctx.lineCap="round";ctx.lineJoin="round";
-        ctx.strokeStyle="#58BFFF";ctx.lineWidth=9;ctx.shadowColor="#58BFFF";ctx.shadowBlur=26;
-        ctx.beginPath();points.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        ctx.strokeStyle="#EAFBFF";ctx.lineWidth=3;ctx.shadowBlur=13;
-        ctx.beginPath();points.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        // Aura larga e azul, depois um segundo núcleo branco muito mais fino.
+        ctx.strokeStyle="#168BFF";ctx.lineWidth=15;ctx.shadowColor="#168BFF";ctx.shadowBlur=34;
+        ctx.beginPath();main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        for(const branch of branches){
+          ctx.beginPath();ctx.moveTo(main[branch.from][0],main[branch.from][1]);
+          branch.pts.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();
+        }
+        ctx.strokeStyle="#58BFFF";ctx.lineWidth=7;ctx.shadowBlur=22;
+        ctx.beginPath();main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        ctx.strokeStyle="#F2FDFF";ctx.lineWidth=2.6;ctx.shadowColor="#DDF7FF";ctx.shadowBlur=12;
+        ctx.beginPath();main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+        ctx.lineWidth=1.5;
+        for(const branch of branches){
+          ctx.beginPath();ctx.moveTo(main[branch.from][0],main[branch.from][1]);
+          branch.pts.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();
+        }
+        // Impacto elétrico concentrado na superfície do Boss.
+        const impact=ctx.createRadialGradient(0,0,1,0,0,45);
+        impact.addColorStop(0,"rgba(255,255,255,.98)");
+        impact.addColorStop(.2,"rgba(221,247,255,.9)");
+        impact.addColorStop(.52,"rgba(88,191,255,.48)");
+        impact.addColorStop(1,"rgba(22,139,255,0)");
+        ctx.globalCompositeOperation="lighter";
+        ctx.fillStyle=impact;ctx.beginPath();ctx.arc(0,0,45,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2.5;ctx.shadowBlur=18;
+        for(let k=0;k<8;k++){
+          const a=k*Math.PI/4+t*.003;
+          ctx.beginPath();ctx.moveTo(Math.cos(a)*13,Math.sin(a)*13);
+          ctx.lineTo(Math.cos(a+.12)*25,Math.sin(a+.12)*25);
+          ctx.lineTo(Math.cos(a-.08)*39,Math.sin(a-.08)*39);ctx.stroke();
+        }
         ctx.restore();
       }
       // Mesmo círculo branco do jogador da Fase 3. Ao entregar toda a energia,
