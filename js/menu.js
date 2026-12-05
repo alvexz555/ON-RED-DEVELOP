@@ -351,8 +351,10 @@
             showRuntimeError("A prévia da cutscene final não foi carregada.");
             return;
         }
-        showMenu();
+        // Esconde o menu por completo: ele possui uma camada visual acima
+        // da cutscene e, se permanecer visível, cobre toda a animação.
         closePanels();
+        hideMenu();
         const started = window.ONREDBossCutscenePreview.play(() => {
             phaseTransitionLocked = false;
             if (window.ONREDFinalEnding && typeof window.ONREDFinalEnding.show === "function") {
