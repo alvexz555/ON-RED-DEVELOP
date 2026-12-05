@@ -311,6 +311,50 @@
       ctx.lineWidth=2.5;
       ctx.stroke();
 
+      // Fissuras internas discretas: a esfera parece instável, mas sem escorrer.
+      ctx.save();
+      ctx.lineCap="round";
+      ctx.lineJoin="round";
+      ctx.globalAlpha=f*.82;
+      const fissures=[
+        [[-8,-52],[-14,-40],[-7,-31],[-15,-20],[-10,-9]],
+        [[-7,-31],[4,-27],[10,-17],[20,-13]],
+        [[-10,-9],[-21,1],[-18,14],[-28,23]],
+        [[-18,14],[-5,20],[1,32],[13,39]],
+        [[10,-17],[23,-23],[30,-34]],
+        [[1,32],[13,25],[25,29]]
+      ];
+      ctx.strokeStyle="rgba(65,0,14,.88)";
+      ctx.lineWidth=2.7;
+      for(const path of fissures){
+        ctx.beginPath();
+        path.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+        ctx.stroke();
+      }
+      // Um filete vermelho escuro na borda dá profundidade às rachaduras.
+      ctx.strokeStyle="rgba(255,105,124,.34)";
+      ctx.lineWidth=.85;
+      for(const path of fissures){
+        ctx.beginPath();
+        path.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+        ctx.stroke();
+      }
+      // Pequenas ramificações quebradas, sem formar uma teia simétrica.
+      ctx.strokeStyle="rgba(65,0,14,.78)";
+      ctx.lineWidth=1.6;
+      const branches=[
+        [[-14,-40],[-26,-43],[-31,-50]],
+        [[-21,1],[-33,-3],[-39,-12]],
+        [[13,25],[25,15],[31,8]],
+        [[23,-23],[35,-19],[40,-10]]
+      ];
+      for(const path of branches){
+        ctx.beginPath();
+        path.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+        ctx.stroke();
+      }
+      ctx.restore();
+
       // Brilho concentrado no topo para dar volume, sem transformar em esfera lisa.
       ctx.fillStyle="rgba(255,232,235,.78)";
       ctx.beginPath();
