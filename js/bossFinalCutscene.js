@@ -311,40 +311,12 @@
       ctx.lineWidth=2.5;
       ctx.stroke();
 
-      // Facetas internas limpas, como placas comprimidas em torno do núcleo.
-      ctx.shadowBlur=0;
-      ctx.lineJoin="round";
-      ctx.strokeStyle="rgba(70,0,13,.72)";
-      ctx.lineWidth=2.2;
-      const seams=[
-        [[0,-43],[16,-23],[11,-3],[28,13]],
-        [[-43,-3],[-21,-10],[-5,4],[3,31]],
-        [[40,-7],[20,2],[11,22],[0,43]]
-      ];
-      for(const line of seams){
-        ctx.beginPath();
-        ctx.moveTo(line[0][0],line[0][1]);
-        for(let j=1;j<line.length;j++)ctx.lineTo(line[j][0],line[j][1]);
-        ctx.stroke();
-      }
-
       // Brilho concentrado no topo para dar volume, sem transformar em esfera lisa.
       ctx.fillStyle="rgba(255,232,235,.78)";
       ctx.beginPath();
       ctx.ellipse(-18,-29,11,4,-.55,0,Math.PI*2);
       ctx.fill();
 
-      // Sangue escorre apenas pela base do núcleo.
-      ctx.strokeStyle="#8F001A";
-      ctx.lineWidth=5;
-      ctx.lineCap="round";
-      const drips=[[-25,43,13],[1,48,21],[25,40,15]];
-      for(const [x,y,len] of drips){
-        ctx.beginPath();
-        ctx.moveTo(x,y);
-        ctx.quadraticCurveTo(x+2,y+len*.45,x+1,y+len);
-        ctx.stroke();
-      }
       ctx.restore();
     }
 
