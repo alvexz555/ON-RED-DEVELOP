@@ -815,31 +815,100 @@
     ctx.beginPath();for(let i=0;i<sides;i++){const a=rotation+i*Math.PI*2/sides;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke();}
   }
   function drawSuctionZone(z){
-    const pulse=Math.sin(z.pulse)*3.5,fade=clamp(Math.min(z.life/0.65,(z.maxLife-z.life)/0.45+1),0,1);
-    ctx.save();ctx.translate(z.x,z.y);ctx.rotate(z.rotation);ctx.globalAlpha=fade;
-    const glow=ctx.createRadialGradient(0,0,4,0,0,z.r+8);
-    glow.addColorStop(0,"rgba(5,18,38,.92)");glow.addColorStop(.48,"rgba(10,93,160,.34)");glow.addColorStop(1,"rgba(22,139,255,0)");
-    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,z.r+8+pulse,0,Math.PI*2);ctx.fill();
+    const pulse=Math.sin(z.pulse),fade=clamp(Math.min(z.life/0.65,(z.maxLife-z.life)/0.45+1),0,1);
+    const t=z.pulse;
+    ctx.save();
+    ctx.translate(z.x,z.y);
+    ctx.globalAlpha=fade;
+
+    // Abertura dimensional: órbitas profundas e estruturas suspensas,
+    // inspiradas na atmosfera cósmica do PS2, sem reproduzir sua marca.
+    const atmosphere=ctx.createRadialGradient(0,0,5,0,0,z.r+24);
+    atmosphere.addColorStop(0,"rgba(2,8,22,.96)");
+    atmosphere.addColorStop(.38,"rgba(5,28,62,.76)");
+    atmosphere.addColorStop(.72,"rgba(15,93,158,.28)");
+    atmosphere.addColorStop(1,"rgba(22,139,255,0)");
+    ctx.fillStyle=atmosphere;
+    ctx.beginPath();ctx.arc(0,0,z.r+24,0,Math.PI*2);ctx.fill();
+
+    // Anéis elípticos em planos diferentes para dar profundidade.
+    ctx.save();
+    ctx.rotate(z.rotation*.45);
     for(let ring=0;ring<3;ring++){
-      const radius=z.r*(.48+ring*.22)+pulse;
-      ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);
-      ctx.strokeStyle=ring===0?"rgba(180,235,255,.82)":"rgba(70,177,255,"+(0.52-ring*.1)+")";
-      ctx.lineWidth=ring===0?1.8:1.2;ctx.setLineDash(ring===2?[4,5]:[]);ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    for(let arm=0;arm<3;arm++){
+      const rx=z.r*(.48+ring*.19),ry=rx*(.42+ring*.12);
       ctx.beginPath();
-      for(let i=0;i<=54;i++){
-        const t=i/54,angle=arm*Math.PI*2/3+t*Math.PI*3.1;
-        const radius=z.r*(.92-t*.82);
-        const x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;
+      ctx.ellipse(0,0,rx,ry,(ring-1)*.42,0,Math.PI*2);
+      ctx.strokeStyle=ring===1?"rgba(178,232,255,.7)":"rgba(55,158,235,"+(.34+ring*.08)+")";
+      ctx.lineWidth=ring===1?1.5:1;
+      ctx.shadowColor="#168BFF";ctx.shadowBlur=ring===1?12:6;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Fios espirais convergem para o vazio central.
+    ctx.save();
+    ctx.rotate(-z.rotation*.7);
+    for(let arm=0;arm<4;arm++){
+      ctx.beginPath();
+      for(let i=0;i<=42;i++){
+        const p=i/42,a=arm*Math.PI/2+p*Math.PI*2.25+t*.35;
+        const radius=z.r*(.88-p*.72);
+        const x=Math.cos(a)*radius,y=Math.sin(a)*radius*.72;
         if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
       }
-      ctx.strokeStyle="rgba(142,218,255,.82)";ctx.lineWidth=2.1;ctx.shadowColor="#168BFF";ctx.shadowBlur=9;ctx.stroke();
+      ctx.strokeStyle=arm%2===0?"rgba(115,207,255,.72)":"rgba(35,125,220,.52)";
+      ctx.lineWidth=1.5;ctx.shadowColor="#168BFF";ctx.shadowBlur=9;ctx.stroke();
     }
-    const core=ctx.createRadialGradient(0,0,1,0,0,13);
-    core.addColorStop(0,"rgba(230,250,255,.95)");core.addColorStop(.3,"rgba(88,191,255,.9)");core.addColorStop(1,"rgba(22,139,255,0)");
-    ctx.shadowBlur=0;ctx.fillStyle=core;ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+
+    // Monólitos geométricos flutuam em órbita, com escalas e inclinações distintas.
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3+t*.48*z.spin;
+      const orbit=z.r*(.58+Math.sin(t*.7+i*1.9)*.08);
+      const x=Math.cos(a)*orbit,y=Math.sin(a)*orbit*.68;
+      const w=5+(i%3)*2,h=12+(i%2)*7;
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(-a*.55+Math.sin(t+i)*.18);
+      ctx.shadowColor="#58BFFF";ctx.shadowBlur=10;
+      const block=ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);
+      block.addColorStop(0,"rgba(205,242,255,.92)");
+      block.addColorStop(.35,"rgba(75,177,245,.82)");
+      block.addColorStop(1,"rgba(12,67,130,.58)");
+      ctx.fillStyle=block;ctx.fillRect(-w/2,-h/2,w,h);
+      ctx.strokeStyle="rgba(220,248,255,.72)";ctx.lineWidth=.8;ctx.strokeRect(-w/2,-h/2,w,h);
+      ctx.restore();
+    }
+
+    // Pequenos fragmentos luminosos percorrem a órbita externa.
+    for(let i=0;i<14;i++){
+      const a=i*Math.PI*2/14-t*(.72+(i%3)*.08)*z.spin;
+      const r=z.r*(.82+Math.sin(t*1.4+i*2.1)*.09);
+      const x=Math.cos(a)*r,y=Math.sin(a)*r*.7;
+      const size=i%4===0?3:1.7;
+      ctx.save();
+      ctx.globalAlpha=fade*(.45+.45*(.5+.5*Math.sin(t*2+i)));
+      ctx.fillStyle=i%3===0?"#DDF7FF":"#58BFFF";
+      ctx.shadowColor="#58BFFF";ctx.shadowBlur=8;
+      ctx.translate(x,y);ctx.rotate(a);
+      ctx.fillRect(-size/2,-size/2,size,size);
+      ctx.restore();
+    }
+
+    // Núcleo escuro com borda energética pulsante.
+    const coreRadius=12+Math.sin(t*1.6)*1.5;
+    const core=ctx.createRadialGradient(0,0,1,0,0,coreRadius+13);
+    core.addColorStop(0,"rgba(0,3,12,1)");
+    core.addColorStop(.48,"rgba(2,13,31,.98)");
+    core.addColorStop(.72,"rgba(36,139,218,.72)");
+    core.addColorStop(1,"rgba(22,139,255,0)");
+    ctx.fillStyle=core;ctx.shadowColor="#168BFF";ctx.shadowBlur=18;
+    ctx.beginPath();ctx.arc(0,0,coreRadius+13,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.beginPath();ctx.arc(0,0,coreRadius,0,Math.PI*2);
+    ctx.fillStyle="rgba(1,5,16,.96)";ctx.fill();
+    ctx.strokeStyle="rgba(190,239,255,"+(.5+.25*Math.sin(t*2))+")";
+    ctx.lineWidth=1.4;ctx.stroke();
     ctx.restore();
   }
   function drawSafeZone(z){
