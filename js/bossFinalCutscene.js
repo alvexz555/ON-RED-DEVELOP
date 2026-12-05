@@ -486,28 +486,54 @@
 
     // O jogador da Fase 3 surge branco, concentra toda a energia e dispara
     // um raio ramificado no estilo do efeito elétrico original.
-    const playerAppear=smooth((t-9200)/450);
+    const playerAppear=smooth((t-9000)/650);
     const charge=smooth((t-9500)/900);
     const strike=smooth((t-10000)/260);
-    const playerX=-150,playerY=150;
+    const entry=smooth((t-9000)/650);
+    const hover=Math.max(0,1-smooth((t-10100)/350));
+    const playerBaseX=mix(-205,-150,entry);
+    const playerBaseY=mix(178,150,entry);
+    const hoverX=Math.sin(t*.0038)*4.5*hover;
+    const hoverY=Math.cos(t*.0031)*5.5*hover;
+    const dxToBoss=-playerBaseX,dyToBoss=-playerBaseY;
+    const playerLen=Math.hypot(dxToBoss,dyToBoss)||1;
+    const lunge=smooth((t-9600)/380);
+    const recoil=smooth((t-10000)/190);
+    const travel=17*lunge-25*recoil;
+    const playerX=playerBaseX+hoverX+(dxToBoss/playerLen)*travel;
+    const playerY=playerBaseY+hoverY+(dyToBoss/playerLen)*travel;
     if(playerAppear>0){
       ctx.save();ctx.globalAlpha=playerAppear;
-      // O jogador usa exatamente a identidade visual da Fase 1:
-      // círculo vermelho, brilho vermelho e pequeno reflexo branco no canto.
+      // O jogador entra em cena, paira com leve oscilação e avança
+      // na direção do Boss ao concentrar energia. O impacto causa um recuo curto.
       const drained=smooth((t-10450)/520);
-      const playerGlow=mix(22,7,drained);
+      const playerGlow=mix(22,15,drained);
+      const playerColor=drained>.02?"#ff2525":"#F4FBFF";
       ctx.save();
-      ctx.shadowColor="#ff2525";
+      ctx.shadowColor=drained>.02?"#ff2525":"#B8E9FF";
       ctx.shadowBlur=playerGlow;
       ctx.beginPath();
       ctx.arc(playerX,playerY,12,0,Math.PI*2);
-      ctx.fillStyle="#ff2525";
+      ctx.fillStyle=playerColor;
       ctx.fill();
       ctx.shadowBlur=0;
       ctx.beginPath();
-      ctx.arc(playerX-4,playerY-4,12*.3,0,Math.PI*2);
-      ctx.fillStyle="rgba(255,255,255,0.65)";
+      ctx.arc(playerX-4,playerY-4,3.6,0,Math.PI*2);
+      ctx.fillStyle="rgba(255,255,255,0.82)";
       ctx.fill();
+      // Pequeno arco de energia gira ao redor durante a preparação do golpe.
+      if(t>=9500&&t<10450){
+        const arcAngle=t*.012;
+        ctx.strokeStyle="rgba(184,233,255,.9)";
+        ctx.lineWidth=1.8;
+        ctx.beginPath();
+        ctx.arc(playerX,playerY,18,arcAngle,arcAngle+Math.PI*.72);
+        ctx.stroke();
+        const sparkX=playerX+Math.cos(arcAngle+Math.PI*.72)*18;
+        const sparkY=playerY+Math.sin(arcAngle+Math.PI*.72)*18;
+        ctx.fillStyle="#FFFFFF";
+        ctx.beginPath();ctx.arc(sparkX,sparkY,2.2,0,Math.PI*2);ctx.fill();
+      }
       ctx.restore();
 
       // Raio evoluído: conserva o zigue-zague orgânico da Fase 3,
