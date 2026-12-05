@@ -705,7 +705,7 @@
     raf=requestAnimationFrame(frame);
   }
   function play(done){
-    if(overlay)return;
+    if(overlay)return false;
     onComplete=typeof done==="function"?done:null;
     startedAt=0;
     overlay=document.createElement("div");overlay.id="onRedFinalBossCutscene";
@@ -717,6 +717,7 @@
     skip.addEventListener("click",close);
     overlay.append(canvas,skip);document.body.appendChild(overlay);
     resize();window.addEventListener("resize",resize);raf=requestAnimationFrame(frame);
+    return true;
   }
   window.ONREDBossCutscenePreview={play,close};
 })();
