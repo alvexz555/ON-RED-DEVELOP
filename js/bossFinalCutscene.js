@@ -96,27 +96,33 @@
         if(hitIndex>=0&&t>hitAt-500){
           const crack=clamp((t-(hitAt-500))/500,0,1);
           const mid=(a1+a2)/2;
-          const rootX=Math.cos(mid)*bossR*.88,rootY=Math.sin(mid)*bossR*.88;
-          const innerX=Math.cos(mid)*8,innerY=Math.sin(mid)*8;
-          const jagged=[
+          const rootX=Math.cos(mid)*bossR*.9,rootY=Math.sin(mid)*bossR*.9;
+          const inwardX=Math.cos(mid),inwardY=Math.sin(mid);
+          const sideX=-inwardY,sideY=inwardX;
+          // Fratura curta e irregular, como uma placa rígida cedendo no impacto.
+          const path=[
             [rootX,rootY],
-            [mix(rootX,innerX,.22)+Math.sin(i*4+1)*5,mix(rootY,innerY,.22)+Math.cos(i*3)*4],
-            [mix(rootX,innerX,.43)+Math.cos(i*5)*7,mix(rootY,innerY,.43)+Math.sin(i*6)*6],
-            [mix(rootX,innerX,.67)+Math.sin(i*7)*4,mix(rootY,innerY,.67)+Math.cos(i*8)*5],
-            [innerX,innerY]
+            [rootX-inwardX*13+sideX*3,rootY-inwardY*13+sideY*3],
+            [rootX-inwardX*25-sideX*4,rootY-inwardY*25-sideY*4],
+            [rootX-inwardX*39+sideX*2,rootY-inwardY*39+sideY*2],
+            [rootX-inwardX*53-sideX*3,rootY-inwardY*53-sideY*3],
+            [rootX-inwardX*66,rootY-inwardY*66]
           ];
           ctx.save();ctx.globalAlpha=crack;ctx.lineCap="round";ctx.lineJoin="round";
-          ctx.strokeStyle="rgba(3,31,65,.85)";ctx.lineWidth=5;
-          ctx.beginPath();jagged.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-          ctx.strokeStyle="#DDF7FF";ctx.lineWidth=1.8;
-          ctx.beginPath();jagged.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-          // Pequenos ramos laterais, com comprimentos diferentes em cada placa.
-          for(let branch=0;branch<2;branch++){
-            const p=jagged[1+branch*2],dir=mid+(branch===0?-.72:.66);
-            ctx.strokeStyle="rgba(221,247,255,.9)";ctx.lineWidth=1.25;
+          ctx.strokeStyle="rgba(1,17,39,.88)";ctx.lineWidth=2.8;
+          ctx.beginPath();path.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+          ctx.strokeStyle="rgba(112,197,255,.48)";ctx.lineWidth=.85;
+          ctx.beginPath();path.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+          // Fendas laterais finas, de comprimentos diferentes e sem brilho branco.
+          const forks=[
+            {at:1,dir:-1,len:15},{at:2,dir:1,len:20},{at:3,dir:-1,len:12},{at:4,dir:1,len:9}
+          ];
+          ctx.strokeStyle="rgba(2,20,43,.9)";ctx.lineWidth=1.8;
+          for(const fork of forks){
+            const p=path[fork.at],bend=fork.dir;
             ctx.beginPath();ctx.moveTo(p[0],p[1]);
-            ctx.lineTo(p[0]+Math.cos(dir)*mix(2,17,crack),p[1]+Math.sin(dir)*mix(2,17,crack));
-            ctx.lineTo(p[0]+Math.cos(dir+.18)*mix(4,25,crack),p[1]+Math.sin(dir+.18)*mix(4,25,crack));
+            ctx.lineTo(p[0]+inwardX*3+sideX*bend*fork.len*.55,p[1]+inwardY*3+sideY*bend*fork.len*.55);
+            ctx.lineTo(p[0]+inwardX*7+sideX*bend*fork.len,p[1]+inwardY*7+sideY*bend*fork.len);
             ctx.stroke();
           }
           ctx.restore();
@@ -206,18 +212,19 @@
       if(morphToSquare>.85&&squareCrack>.01){
         ctx.save();ctx.globalAlpha=squareCrack;ctx.shadowBlur=0;
         const fissures=[
-          {main:[[-9,-72],[-4,-53],[-17,-39],[-8,-22],[-21,-7],[-10,12]],branches:[[-8,-22],[-29,-28],[-38,-43]]},
-          {main:[[72,-13],[53,-8],[39,7],[22,-1],[8,18],[-4,33]],branches:[[39,7],[49,25],[65,31]]},
-          {main:[[-71,19],[-51,12],[-39,29],[-22,19],[-8,40],[-2,69]],branches:[[-39,29],[-48,45],[-62,51]]},
-          {main:[[18,72],[11,52],[27,37],[12,20],[29,5],[17,-13]],branches:[[12,20],[-5,13],[-18,19]]}
+          {main:[[-5,-72],[-12,-55],[-3,-43],[-17,-29],[-11,-14],[-24,1]],branches:[[-3,-43],[10,-49],[18,-61]]},
+          {main:[[72,-7],[54,-14],[41,-2],[26,-11],[12,5],[-3,14]],branches:[[41,-2],[45,14],[59,23]]},
+          {main:[[-72,16],[-54,8],[-42,23],[-27,16],[-14,32],[-4,55]],branches:[[-42,23],[-49,39],[-63,46]]},
+          {main:[[13,72],[5,54],[18,39],[5,24],[19,9],[9,-8]],branches:[[5,24],[-10,18],[-22,25]]}
         ];
         ctx.lineCap="round";ctx.lineJoin="round";
         for(const fissure of fissures){
-          ctx.strokeStyle="rgba(2,28,58,.9)";ctx.lineWidth=5;
+          // Sem contorno branco grosso: a rachadura fica escura, fina e irregular.
+          ctx.strokeStyle="rgba(1,15,34,.9)";ctx.lineWidth=3;
           ctx.beginPath();fissure.main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-          ctx.strokeStyle="#DDF7FF";ctx.lineWidth=1.7;
+          ctx.strokeStyle="rgba(112,197,255,.48)";ctx.lineWidth=.9;
           ctx.beginPath();fissure.main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-          ctx.strokeStyle="rgba(221,247,255,.9)";ctx.lineWidth=1.25;
+          ctx.strokeStyle="rgba(1,15,34,.92)";ctx.lineWidth=1.8;
           ctx.beginPath();fissure.branches.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
         }
         ctx.restore();
@@ -446,50 +453,56 @@
       // Raio principal, em segmentos angulares, atingindo diretamente o Boss.
       if(t>=9950&&t<10900){
         const boltT=clamp((t-9950)/180,0,1);
-        const flicker=.82+.18*Math.sin(t*.075);
+        const flicker=.88+.12*Math.sin(t*.075);
         const main=[
-          [playerX,playerY],[-132,133],[-119,119],[-105,113],
-          [-94,91],[-78,84],[-67,62],[-49,54],[-35,31],[-17,24],[0,0]
+          [playerX,playerY],[-137,139],[-124,126],[-128,111],
+          [-108,103],[-101,82],[-82,76],[-75,57],
+          [-54,52],[-47,33],[-27,27],[-19,11],[-7,8],[0,0]
         ];
         const branches=[
-          {from:2,pts:[[-143,112],[-137,96],[-124,87]]},
-          {from:4,pts:[[-79,104],[-66,111],[-53,108]]},
-          {from:6,pts:[[-82,48],[-96,37],[-101,22]]},
-          {from:8,pts:[[-30,49],[-17,56],[-8,53]]},
-          {from:9,pts:[[-9,12],[8,18],[17,12]]}
+          {from:2,pts:[[-145,113],[-151,94],[-143,79]]},
+          {from:4,pts:[[-121,88],[-139,79],[-147,61]]},
+          {from:6,pts:[[-68,91],[-50,98],[-39,112]]},
+          {from:8,pts:[[-65,39],[-82,28],[-91,11]]},
+          {from:9,pts:[[-34,45],[-20,53],[-8,51]]},
+          {from:11,pts:[[-30,2],[-35,-13],[-28,-25]]}
         ];
         ctx.save();ctx.globalAlpha=(1-boltT*.12)*strike*flicker;
         ctx.lineCap="round";ctx.lineJoin="round";
-        // Aura larga e azul, depois um segundo núcleo branco muito mais fino.
-        ctx.strokeStyle="#168BFF";ctx.lineWidth=15;ctx.shadowColor="#168BFF";ctx.shadowBlur=34;
+        // Descarga espessa, com halo largo e ramificações bem visíveis.
+        ctx.strokeStyle="rgba(8,91,220,.62)";ctx.lineWidth=31;
+        ctx.shadowColor="#087CFF";ctx.shadowBlur=42;
         ctx.beginPath();main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
         for(const branch of branches){
           ctx.beginPath();ctx.moveTo(main[branch.from][0],main[branch.from][1]);
           branch.pts.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();
         }
-        ctx.strokeStyle="#58BFFF";ctx.lineWidth=7;ctx.shadowBlur=22;
+        ctx.strokeStyle="#168BFF";ctx.lineWidth=17;ctx.shadowBlur=25;
         ctx.beginPath();main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        ctx.strokeStyle="#F2FDFF";ctx.lineWidth=2.6;ctx.shadowColor="#DDF7FF";ctx.shadowBlur=12;
+        ctx.lineWidth=7;ctx.strokeStyle="#8AD8FF";ctx.shadowColor="#58BFFF";ctx.shadowBlur=14;
         ctx.beginPath();main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        ctx.lineWidth=1.5;
+        // O núcleo branco acompanha só o eixo principal, sem virar um fio isolado.
+        ctx.strokeStyle="#F2FDFF";ctx.lineWidth=3.2;ctx.shadowColor="#DDF7FF";ctx.shadowBlur=10;
+        ctx.beginPath();main.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
         for(const branch of branches){
+          ctx.strokeStyle="#58BFFF";ctx.lineWidth=5;ctx.shadowBlur=12;
           ctx.beginPath();ctx.moveTo(main[branch.from][0],main[branch.from][1]);
           branch.pts.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();
         }
-        // Impacto elétrico concentrado na superfície do Boss.
-        const impact=ctx.createRadialGradient(0,0,1,0,0,45);
+        // Clarão de contato mais compacto, com arcos irregulares de descarga.
+        const impact=ctx.createRadialGradient(0,0,1,0,0,38);
         impact.addColorStop(0,"rgba(255,255,255,.98)");
-        impact.addColorStop(.2,"rgba(221,247,255,.9)");
-        impact.addColorStop(.52,"rgba(88,191,255,.48)");
+        impact.addColorStop(.24,"rgba(221,247,255,.82)");
+        impact.addColorStop(.58,"rgba(88,191,255,.38)");
         impact.addColorStop(1,"rgba(22,139,255,0)");
         ctx.globalCompositeOperation="lighter";
-        ctx.fillStyle=impact;ctx.beginPath();ctx.arc(0,0,45,0,Math.PI*2);ctx.fill();
-        ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2.5;ctx.shadowBlur=18;
-        for(let k=0;k<8;k++){
-          const a=k*Math.PI/4+t*.003;
-          ctx.beginPath();ctx.moveTo(Math.cos(a)*13,Math.sin(a)*13);
-          ctx.lineTo(Math.cos(a+.12)*25,Math.sin(a+.12)*25);
-          ctx.lineTo(Math.cos(a-.08)*39,Math.sin(a-.08)*39);ctx.stroke();
+        ctx.fillStyle=impact;ctx.beginPath();ctx.arc(0,0,38,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#DDF7FF";ctx.lineWidth=2.2;ctx.shadowBlur=14;
+        for(let k=0;k<7;k++){
+          const a=k*Math.PI*2/7+t*.003;
+          ctx.beginPath();ctx.moveTo(Math.cos(a)*12,Math.sin(a)*12);
+          ctx.lineTo(Math.cos(a+.16)*24,Math.sin(a+.16)*24);
+          ctx.lineTo(Math.cos(a-.07)*34,Math.sin(a-.07)*34);ctx.stroke();
         }
         ctx.restore();
       }
