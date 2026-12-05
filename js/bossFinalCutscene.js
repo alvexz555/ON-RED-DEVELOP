@@ -672,7 +672,7 @@
     vignette.addColorStop(0,"rgba(0,0,0,0)");vignette.addColorStop(1,"rgba(0,0,0,.8)");
     ctx.fillStyle=vignette;ctx.fillRect(0,0,width,height);
     ctx.textAlign="center";ctx.textBaseline="middle";
-    const labelY=cy+185*scale;
+    const labelY=cy+205*scale;
     if(t<2450){ctx.fillStyle="rgba(220,240,255,.82)";ctx.font="800 "+Math.max(11,12*scale)+"px Arial";ctx.fillText("OS MINIONS SE VOLTAM CONTRA O BOSS",cx,labelY);}
     else if(t>=12000){
       ctx.fillStyle="#FF3948";
