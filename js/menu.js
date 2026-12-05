@@ -322,7 +322,24 @@
             playPhaseTwoToThreeCutscene(nextPhase, selected.mode);
             return true;
         }
-        if (phase === 3 && window.ONREDPhase3Game) window.ONREDPhase3Game.exit();
+        if (phase === 3) {
+            if (window.ONREDPhase3Game) window.ONREDPhase3Game.exit();
+            phaseTransitionLocked = true;
+            const showEnding = () => {
+                if (window.ONREDFinalEnding && typeof window.ONREDFinalEnding.show === "function") {
+                    window.ONREDFinalEnding.show();
+                } else {
+                    phaseTransitionLocked = false;
+                    showRuntimeError("A tela de encerramento não foi carregada.");
+                }
+            };
+            if (window.ONREDBossCutscenePreview && typeof window.ONREDBossCutscenePreview.play === "function") {
+                window.ONREDBossCutscenePreview.play(showEnding);
+            } else {
+                showEnding();
+            }
+            return true;
+        }
         startMode(selected.mode, nextPhase, true);
         return true;
     }
