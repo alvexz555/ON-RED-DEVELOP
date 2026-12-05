@@ -405,7 +405,12 @@
         bindMenuAction("cutscenesButton", () => { phaseTransitionLocked = false; openPanel("cutscenesPanel"); });
         bindMenuAction("previewCutsceneOneButton", () => playCutscenePreview(1));
         bindMenuAction("previewCutsceneTwoButton", () => playCutscenePreview(2));
-        bindMenuAction("previewFinalBossCutsceneButton", playFinalBossCutscenePreview);
+        // A prévia final tem entrada própria no menu principal.
+        const finalPreviewButton = $("finalPreviewButton");
+        finalPreviewButton?.addEventListener("click", event => {
+            event.preventDefault();
+            playFinalBossCutscenePreview();
+        });
         $("recordsButton")?.addEventListener("click", () => openPanel("recordsPanel"));
         $("instructionsButton")?.addEventListener("click", () => openPanel("instructionsPanel"));
         $("settingsButton")?.addEventListener("click", () => openPanel("settingsPanel"));
