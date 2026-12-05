@@ -5,7 +5,7 @@
 (() => {
     "use strict";
     const $ = id => document.getElementById(id);
-    const panels = ["phasesPanel", "cutscenesPanel", "recordsPanel", "instructionsPanel", "settingsPanel"].map($).filter(Boolean);
+    const panels = ["phasesPanel", "cutscenesPanel", "finalPanel", "recordsPanel", "instructionsPanel", "settingsPanel"].map($).filter(Boolean);
     const home = $("menuHome");
     let globalBackButton = null;
     const container = $("mainMenu");
@@ -344,24 +344,17 @@
         return true;
     }
     function playFinalBossCutscenePreview() {
-        // A prévia é independente do estado da campanha: nunca deve ser
-        // bloqueada por uma trava deixada por uma transição anterior.
         phaseTransitionLocked = false;
         if (!window.ONREDBossCutscenePreview || typeof window.ONREDBossCutscenePreview.play !== "function") {
-            showRuntimeError("A prévia da cutscene final não foi carregada.");
+            showRuntimeError("A cutscene final não foi carregada.");
             return;
         }
-        // Esconde o menu por completo: ele possui uma camada visual acima
-        // da cutscene e, se permanecer visível, cobre toda a animação.
         closePanels();
         hideMenu();
         const started = window.ONREDBossCutscenePreview.play(() => {
             phaseTransitionLocked = false;
-            if (window.ONREDFinalEnding && typeof window.ONREDFinalEnding.show === "function") {
-                window.ONREDFinalEnding.show();
-            } else {
-                showRuntimeError("A tela de encerramento não foi carregada.");
-            }
+            showMenu();
+            openPanel("cutscenesPanel");
         });
         if (started === false) {
             phaseTransitionLocked = false;
@@ -369,6 +362,17 @@
             return;
         }
         phaseTransitionLocked = true;
+    }
+
+    function playFinalEndingPreview() {
+        phaseTransitionLocked = false;
+        if (!window.ONREDFinalEnding || typeof window.ONREDFinalEnding.show !== "function") {
+            showRuntimeError("A tela final não foi carregada.");
+            return;
+        }
+        closePanels();
+        hideMenu();
+        window.ONREDFinalEnding.show();
     }
 
     function initialize() {
@@ -405,12 +409,9 @@
         bindMenuAction("cutscenesButton", () => { phaseTransitionLocked = false; openPanel("cutscenesPanel"); });
         bindMenuAction("previewCutsceneOneButton", () => playCutscenePreview(1));
         bindMenuAction("previewCutsceneTwoButton", () => playCutscenePreview(2));
-        // A prévia final tem entrada própria no menu principal.
-        const finalPreviewButton = $("finalPreviewButton");
-        finalPreviewButton?.addEventListener("click", event => {
-            event.preventDefault();
-            playFinalBossCutscenePreview();
-        });
+        bindMenuAction("previewFinalBossCutsceneButton", playFinalBossCutscenePreview);
+        bindMenuAction("finalButton", () => openPanel("finalPanel"));
+        bindMenuAction("previewFinalEndingButton", playFinalEndingPreview);
         $("recordsButton")?.addEventListener("click", () => openPanel("recordsPanel"));
         $("instructionsButton")?.addEventListener("click", () => openPanel("instructionsPanel"));
         $("settingsButton")?.addEventListener("click", () => openPanel("settingsPanel"));
