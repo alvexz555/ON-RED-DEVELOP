@@ -74,6 +74,17 @@
     // mesma cor, raio, rotação e contorno. Sem pontas, setas ou facetas extras.
     const brokenCount=Math.min(6,Math.floor(clamp((t-orbitalAttackStart)/orbitalAttackDuration,0,1)*6.2));
     ctx.save();
+    // Pequeno tranco físico no corpo a cada colisão dos Minions.
+    let bossKickX=0,bossKickY=0;
+    for(let i=0;i<5;i++){
+      const impactAge=t-(4050+i*470);
+      if(impactAge>=0&&impactAge<230){
+        const kick=(1-impactAge/230)*Math.sin(impactAge*.075)*7;
+        bossKickX+=Math.cos(-Math.PI/2+(i-2)*.24)*kick;
+        bossKickY+=Math.sin(-Math.PI/2+(i-2)*.24)*kick;
+      }
+    }
+    ctx.translate(bossKickX,bossKickY);
     ctx.rotate(-.08+Math.sin(t*.0005)*.025);
     ctx.shadowColor="#168BFF";ctx.shadowBlur=24*(1-hexFade);
     // Cada investida de Minion arranca uma das seis placas do hexágono.
@@ -384,47 +395,70 @@
       ctx.restore();
     }
 
-    // Cinco Minions: movimento legível em três etapas.
-    // 1) interrompem a perseguição e recuam; 2) formam um arco; 3) investem
-    // um de cada vez em sequência, sem oscilar aleatoriamente nem atravessar o Boss.
+    // Cinco Minions: recuam e desaparecem, reaparecem em formação e então
+    // executam investidas longas que atravessam visualmente a borda do hexágono.
     const minionSlots=[-2,-1,0,1,2];
     for(let i=0;i<5;i++){
       const side=minionSlots[i];
       const startA=-Math.PI/2+side*.27;
       const retreatT=smooth((t-1350)/850);
       const formationT=smooth((t-2200)/950);
-      const attackT=clamp((t-3400-i*470)/650,0,1);
+      const attackStart=3400+i*470;
+      const impactAt=4050+i*470;
+      const attackT=smooth((t-attackStart)/650);
       const retreatR=mix(154,215,retreatT);
       const formationA=mix(startA,-Math.PI/2+side*.34,formationT);
       const attackA=-Math.PI/2+side*.24;
-      const attackR=mix(215,bossR+20,smooth(attackT));
+      // O centro do Minion entra no hexágono: não para alguns pixels antes.
+      const attackR=mix(215,bossR-14,attackT);
       const regroupT=smooth((t-6100)/1050);
       const regroupA=-Math.PI/2+side*.31;
-      let a=formationA,dist=retreatR;
-      if(t>=3400+i*470){a=attackA;dist=attackR;}
-      // Após o último impacto, os Minions caminham para trás e se reagrupam.
-      // A posição é interpolada continuamente, sem salto ou teletransporte.
+      let angle=formationA,dist=retreatR;
+      if(t>=attackStart){angle=attackA;dist=attackR;}
       if(t>=6100){
-        a=mix(attackA,regroupA,regroupT);
-        dist=mix(bossR+20,148,regroupT);
+        angle=mix(attackA,regroupA,regroupT);
+        dist=mix(bossR-14,148,regroupT);
       }
-      const x=Math.cos(a)*dist,y=Math.sin(a)*dist;
-      ctx.save();ctx.globalAlpha=1-bossFade;
-      ctx.shadowColor="#58BFFF";ctx.shadowBlur=9;
-      polygon(x,y,11,4,Math.PI/4,"#58BFFF","#FFFFFF",2);
-      ctx.restore();
-      // Rastro curto acompanha apenas a investida ativa.
-      if(t>=3400+i*470&&t<4050+i*470){
-        const p=clamp((t-(3400+i*470))/650,0,1);
-        ctx.save();ctx.globalAlpha=.5*(1-p);
-        segment(x*1.12,y*1.12,x*1.3,y*1.3,"#B8F4FF",2);
+      const x=Math.cos(angle)*dist,y=Math.sin(angle)*dist;
+      // Some durante a retirada e volta a aparecer quando a formação está pronta.
+      const vanish=smooth((t-1350)/620);
+      const returnIn=smooth((t-2450)/430);
+      let alpha=(1-vanish)+returnIn;
+      alpha=clamp(alpha,0,1);
+      if(t>=attackStart)alpha=1;
+      if(t>=6100)alpha=1-bossFade;
+      alpha*=1-bossFade;
+      if(alpha>0.01){
+        ctx.save();ctx.globalAlpha=alpha;
+        ctx.shadowColor="#58BFFF";ctx.shadowBlur=12;
+        polygon(x,y,11,4,Math.PI/4,"#58BFFF","#FFFFFF",2);
         ctx.restore();
       }
-      // Impacto individual: pequeno clarão na borda, sem feixes decorativos.
-      if(t>=4050+i*470&&t<4380+i*470){
-        const f=1-(t-(4050+i*470))/330;
-        ctx.save();ctx.globalAlpha=f;ctx.strokeStyle="#DDF5FF";ctx.lineWidth=2;
-        ctx.beginPath();ctx.arc(Math.cos(attackA)*(bossR-3),Math.sin(attackA)*(bossR-3),9+(1-f)*13,0,Math.PI*2);ctx.stroke();
+      // Rastro mais forte durante a investida, indicando velocidade e direção.
+      if(t>=attackStart&&t<impactAt){
+        const p=clamp((t-attackStart)/650,0,1);
+        ctx.save();ctx.globalAlpha=.82*(1-p);
+        ctx.strokeStyle="#B8F4FF";ctx.lineWidth=4;ctx.lineCap="round";
+        segment(x*1.08,y*1.08,x*1.42,y*1.42,"#B8F4FF",4);
+        ctx.restore();
+      }
+      // Impacto pesado: clarão, anel de choque e estilhaços na superfície.
+      if(t>=impactAt&&t<impactAt+430){
+        const age=t-impactAt;
+        const fade=1-age/430;
+        const hitX=Math.cos(attackA)*(bossR-4);
+        const hitY=Math.sin(attackA)*(bossR-4);
+        ctx.save();ctx.globalAlpha=fade;
+        ctx.shadowColor="#B8F4FF";ctx.shadowBlur=20;
+        ctx.fillStyle="#E8FAFF";
+        ctx.beginPath();ctx.arc(hitX,hitY,7+fade*8,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle="#DDF5FF";ctx.lineWidth=3;
+        ctx.beginPath();ctx.arc(hitX,hitY,12+(1-fade)*27,0,Math.PI*2);ctx.stroke();
+        for(let k=0;k<5;k++){
+          const ray=attackA+(k-2)*.42;
+          const len=(18+(k%2)*10)*(1-fade*.35);
+          segment(hitX,hitY,hitX+Math.cos(ray)*len,hitY+Math.sin(ray)*len,"#A8E4FF",2.5);
+        }
         ctx.restore();
       }
     }
