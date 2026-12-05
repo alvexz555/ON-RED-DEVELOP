@@ -56,8 +56,8 @@
       ctx.textAlign="center";ctx.textBaseline="middle";
       ctx.font="900 "+Math.min(72,Math.max(42,W*.13))+"px Arial";
       ctx.shadowColor="#e51c35";ctx.shadowBlur=24;
-      ctx.fillStyle="#fff";ctx.fillText("ON",cx-34,cy);
-      ctx.fillStyle="#ed263d";ctx.fillText("RED",cx+55,cy);
+      ctx.fillStyle="#fff";ctx.fillText("ON",cx-54,cy);
+      ctx.fillStyle="#ed263d";ctx.fillText("RED",cx+54,cy);
       ctx.restore();
     }
     for(const p of particles){
