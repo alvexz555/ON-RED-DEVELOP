@@ -268,7 +268,6 @@
         "SERRA DESTRUÍDA": "SAW DESTROYED",
         "SERRA GIGANTE": "GIANT SAW",
         "PULAR CENA": "SKIP CUTSCENE",
-        "MAIN MENU": "MENU PRINCIPAL"
     };
     const reverse = Object.fromEntries(Object.entries(translations).map(([pt, en]) => [en, pt]));
     let language = "pt-BR";
@@ -295,6 +294,18 @@
             [/^DASH · -(.+) BOSS HP$/, "DASH · -$1 BOSS HP"],
             [/^PING PONG FANTASMA · -(.+) HP$/, "GHOST PING PONG · -$1 HP"],
             [/^ESCUDO · (.+)$/, "SHIELD · $1"],
+            [/^AUMENTO · JOGADOR +(.+)%$/, "GROWTH · PLAYER +$1%"],
+            [/^DUPLICAÇÃO · (.+)$/, "DUPLICATION · $1"],
+            [/^ELETRIFICAÇÃO GLOBAL · (.+)$/, "GLOBAL ELECTRIFICATION · $1"],
+            [/^ULTRA KILL · (.+)$/, "ULTRA KILL · $1"],
+            [/^MERGE · +(.+) HP$/, "MERGE · +$1 HP"],
+            [/^IMPACTO DO BOSS · -(.+) HP$/, "BOSS IMPACT · -$1 HP"],
+            [/^BOSS · -(.+) HP$/, "BOSS · -$1 HP"],
+            [/^LASER · -(.+) HP$/, "LASER · -$1 HP"],
+            [/^SERRA · -(.+) HP$/, "SAW · -$1 HP"],
+            [/^ESCUDO · (.+)/(.+) GOLPES$/, "SHIELD · $1/$2 HITS"],
+            [/^DASH · -(.+) BOSS HP$/, "DASH · -$1 BOSS HP"],
+            [/^ENERGIA +(.+)%$/, "ENERGY +$1%"],
             [/^Toque para (continuar|reiniciar)$/, (_, action) => action === "continuar" ? "Tap to resume" : "Tap to restart"],
             [/^5\/5 RETURN IN (.+)s$/, "5/5 RETURN IN $1s"]
         ];
