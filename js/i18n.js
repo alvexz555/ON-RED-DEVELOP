@@ -428,6 +428,9 @@
         document.documentElement.lang = language;
         document.title = "ON RED";
         translateNode(document.body);
+        // Explicitly translate the fixed Phase 3 cutscene title.
+        const suctionTitle = document.querySelector(".suction-transition-copy h2");
+        if (suctionTitle) suctionTitle.textContent = language === "en" ? "SUCTION" : "SUCÇÃO";
         const selector = document.getElementById("languageSelect");
         if (selector) selector.value = language;
         try {
