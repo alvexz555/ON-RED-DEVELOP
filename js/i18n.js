@@ -158,8 +158,7 @@
         "DASH": "DASH",
         "SCORE": "SCORE",
         "BEST": "BEST",
-        "MERGES": "MERGES"
-
+        "MERGES": "MERGES",
         "TENTATIVA ENCERRADA": "RUN OVER",
         "JÁ ACABOU?": "IS IT OVER?",
         "Você chegou até aqui. Vai parar agora?": "You made it this far. Are you stopping now?",
