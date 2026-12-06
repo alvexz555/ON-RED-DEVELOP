@@ -44,6 +44,8 @@
         "FINAL · FASE 03": "ENDING · PHASE 03",
         "SOBRECARGA": "OVERLOAD",
         "SUCÇÃO": "SUCTION",
+        "sucção": "suction",
+        "Sucção": "Suction",
         "A QUEDA DO BOSS": "THE BOSS FALLS",
         "Assista à transformação da Fase 1 para a Fase 2.": "Watch the transformation from Phase 1 to Phase 2.",
         "Assista à transição da Fase 2 para a Fase 3.": "Watch the transition from Phase 2 to Phase 3.",
