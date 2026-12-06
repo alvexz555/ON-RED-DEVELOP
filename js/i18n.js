@@ -386,6 +386,20 @@
         } else {
             translated = reverse[trimmed] || translateDynamicBack(trimmed);
         }
+        // Translate the word even when embedded in a longer title or sentence.
+        if (translated === trimmed) {
+            if (language === "en") {
+                translated = trimmed.replace(/sucção/gi, match =>
+                    match === match.toUpperCase() ? "SUCTION" :
+                    match[0] === match[0].toUpperCase() ? "Suction" : "suction"
+                );
+            } else {
+                translated = trimmed.replace(/suction/gi, match =>
+                    match === match.toUpperCase() ? "SUCÇÃO" :
+                    match[0] === match[0].toUpperCase() ? "Sucção" : "sucção"
+                );
+            }
+        }
         if (translated === trimmed) return value;
         const leading = String(value).match(/^\s*/)?.[0] || "";
         const trailing = String(value).match(/\s*$/)?.[0] || "";
