@@ -141,7 +141,12 @@
         }
         activeEffects.forEach(media => {
             media.volume = volume();
-            if (muted && !media.paused) media.pause();
+            if (muted) {
+                media.pause();
+                media.src = "";
+                activeEffects.delete(media);
+                pausedEffects.delete(media);
+            }
         });
         if (muted) pausedEffects.clear();
     });
