@@ -341,6 +341,39 @@
         return value;
     }
 
+    function translateDynamicBack(value) {
+        const patterns = [
+            [/^ENERGY (\\d+)%$/, "ENERGIA $1%"],
+            [/^BEST (.+)$/, "RECORDE $1"],
+            [/^HEXAGONAL BOSS · (.+)$/, "BOSS HEXAGONAL · $1"],
+            [/^SAFE ZONE · (.+)$/, "ZONA SEGURA · $1"],
+            [/^MERGE · \\+(.+) HP · \\+1000$/, "MERGE · +$1 HP · +1000"],
+            [/^MERGE · \\+(.+) HP · \\+1 LIFE$/, "MERGE · +$1 HP · +1 VIDA"],
+            [/^100% DASH · ENHANCED IMPACT · -(.+) BOSS HP$/, "DASH 100% · IMPACTO AMPLIADO · -$1 BOSS HP"],
+            [/^DASH · -(.+) BOSS HP$/, "DASH · -$1 BOSS HP"],
+            [/^GHOST PING PONG · -(.+) HP$/, "PING PONG FANTASMA · -$1 HP"],
+            [/^SHIELD · (.+)\\/(.+) HITS$/, "ESCUDO · $1/$2 GOLPES"],
+            [/^SHIELD · (.+)$/, "ESCUDO · $1"],
+            [/^GROWTH · PLAYER \\+(.+)%$/, "AUMENTO · JOGADOR +$1%"],
+            [/^DUPLICATION · (.+)$/, "DUPLICAÇÃO · $1"],
+            [/^GLOBAL ELECTRIFICATION · (.+)$/, "ELETRIFICAÇÃO GLOBAL · $1"],
+            [/^MERGE · \\+(.+) HP$/, "MERGE · +$1 HP"],
+            [/^BOSS IMPACT · -(.+) HP$/, "IMPACTO DO BOSS · -$1 HP"],
+            [/^BOSS · -(.+) HP$/, "BOSS · -$1 HP"],
+            [/^LASER · -(.+) HP$/, "LASER · -$1 HP"],
+            [/^SAW · -(.+) HP$/, "SERRA · -$1 HP"],
+            [/^ENERGY \\+(.+)%$/, "ENERGIA +$1%"],
+            [/^Tap to resume$/, "Toque para continuar"],
+            [/^Tap to restart$/, "Toque para reiniciar"],
+            [/^5\\/5 RETURN IN (.+)s$/, "5/5 RETORNO EM $1s"]
+        ];
+        for (const [pattern, replacement] of patterns) {
+            const match = value.match(pattern);
+            if (match) return value.replace(pattern, replacement);
+        }
+        return value;
+    }
+
     function translateValue(value) {
         const trimmed = String(value).trim();
         if (!trimmed) return value;
@@ -349,7 +382,7 @@
             const source = reverse[trimmed] || trimmed;
             translated = translations[source] || translateDynamic(source);
         } else {
-            translated = reverse[trimmed] || trimmed;
+            translated = reverse[trimmed] || translateDynamicBack(trimmed);
         }
         if (translated === trimmed) return value;
         const leading = String(value).match(/^\s*/)?.[0] || "";
