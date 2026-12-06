@@ -387,18 +387,12 @@
                 console.error("[ON RED] Botão de menu não encontrado:", id);
                 return;
             }
-            let lastTouchAction = 0;
-            button.addEventListener("pointerup", event => {
-                if (event.pointerType === "mouse") return;
-                event.preventDefault();
-                event.stopPropagation();
-                lastTouchAction = Date.now();
-                action();
-            }, { passive: false });
+            // Usa somente o click nativo. Executar a mesma ação em pointerup
+            // e click pode disparar duas navegações em telas touch e fazer o
+            // clique sintetizado atingir outro botão após a troca do painel.
             button.addEventListener("click", event => {
                 event.preventDefault();
                 event.stopPropagation();
-                if (Date.now() - lastTouchAction < 800) return;
                 action();
             });
         };
