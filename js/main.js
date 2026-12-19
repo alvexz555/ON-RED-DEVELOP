@@ -106,11 +106,17 @@ function saveBestScore(finalScore) {
     if (window.ONREDGameMode?.mode !== "training") return false;
     if (finalScore <= scoreState.best) return false;
     scoreState.best = finalScore;
+    // A falha do localStorage não deve impedir a tentativa de espelhar
+    // o recorde no armazenamento da Playgama.
     try {
         localStorage.setItem(scoreState.storageKey, String(finalScore));
     } catch (error) {
-        return false;
+        console.warn("[ON RED] Não foi possível salvar o recorde local.", error);
     }
+    if (window.ONREDPlaygama && typeof window.ONREDPlaygama.saveProgress === "function") {
+        window.ONREDPlaygama.saveProgress(scoreState.storageKey, String(finalScore));
+    }
+    if (typeof window.ONREDRefreshRecords === "function") window.ONREDRefreshRecords();
     return true;
 }
 
@@ -995,6 +1001,7 @@ function triggerGameOver() {
     }
     setGameOverTaunt();
     updateReviveOffer();
+    window.ONREDTutorial?.onGameOver?.();
     if (pauseButton) pauseButton.style.display = "none";
 
     resetJoystick();
@@ -1003,6 +1010,16 @@ function triggerGameOver() {
     if (window.ONREDModeManager) window.ONREDModeManager.saveRunScore(finalScore);
 
     const isRecord = saveBestScore(finalScore);
+
+    // Registro da partida na Playgama (garante um save por partida, mesmo sem novo recorde).
+    if (window.ONREDPlaygama && typeof window.ONREDPlaygama.saveLastRun === "function") {
+        window.ONREDPlaygama.saveLastRun({
+            score: finalScore,
+            best: Math.floor(scoreState.best),
+            mode: window.ONREDGameMode?.mode || "original",
+            phase: 1
+        });
+    }
 
     if (finalScoreLabel) {
         finalScoreLabel.textContent = formatScore(
@@ -1038,7 +1055,15 @@ function triggerVictory() {
         : 5000;
     const finalScore = Math.floor(scoreState.value + bonus);
 
-    if (window.ONREDModeManager && window.ONREDModeManager.handlePhaseVictory(1, finalScore)) return;
+    if (window.ONREDModeManager && window.ONREDModeManager.handlePhaseVictory(1, finalScore)) {
+        // Congela a simulação durante a transição: update() só roda com
+        // gameState PLAYING, então o jogador não morre atrás da cutscene e
+        // o score não infla o recorde. O estado é limpo pelo
+        // returnToMainMenu() no fim da transição (aceita VICTORY).
+        gameState = GAME_STATE.VICTORY;
+        if (pauseButton) pauseButton.style.display = "none";
+        return;
+    }
 
     scoreState.value = finalScore;
 
@@ -1059,6 +1084,16 @@ function triggerVictory() {
         lastFrameTime = 0;
         return;
     }
+
+    // Restaura os textos da Fase 1: a tela de vitória é compartilhada e a
+    // Fase 2 reescreve label/título/copy na vitória dela. Sem isso, vencer
+    // a Fase 1 depois da Fase 2 mostrava o texto da Fase 2.
+    const victoryLabel = victoryScreen?.querySelector(".game-over-label");
+    const victoryTitle = victoryScreen?.querySelector(".victory-title");
+    const victoryCopy = victoryScreen?.querySelector(".victory-copy strong");
+    if (victoryLabel) victoryLabel.textContent = "MODO SOBREVIVÊNCIA INFINITA";
+    if (victoryTitle) victoryTitle.innerHTML = "VOCÊ SOBREVIVEU.<br>MAS ISSO NÃO ACABOU.";
+    if (victoryCopy) victoryCopy.textContent = "ATÉ ONDE VOCÊ CHEGA?";
 
     if (victoryFinalScoreLabel) {
         victoryFinalScoreLabel.textContent = formatScore(finalScore);
@@ -1659,7 +1694,10 @@ function drawScore() {
                 ctx.fillRect(0, 6, barWidth * ratio, 4);
                 ctx.restore();
 
-                if (bossPhaseNow === "IDLE") {
+                // O aviso divide a linha y=44 com o feedback do Perfect Timing:
+                // enquanto o feedback estiver visível, o aviso pausa (a barra
+                // de aproximação continua animando no topo).
+                if (bossPhaseNow === "IDLE" && perfectTimingRuntime.feedbackTimer <= 0) {
                     ctx.save();
                     ctx.fillStyle = "#8CCBFF";
                     ctx.textAlign = "center";
@@ -1674,7 +1712,10 @@ function drawScore() {
         }
     }
 
-    if (perfectTimingRuntime.feedbackTimer > 0) {
+    // Na luta contra o boss não nascem obstáculos do Perfect Timing: um
+    // feedback restante aqui é resto da fase anterior e cobriria o título
+    // da barra do boss no desktop.
+    if (perfectTimingRuntime.feedbackTimer > 0 && bossPhase !== "FIGHT") {
         ctx.save();
         ctx.fillStyle = "#FFFFFF";
         ctx.textAlign = "center";
@@ -1694,7 +1735,8 @@ function drawScore() {
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
             ctx.font = "bold 13px Arial";
-            ctx.fillText("5/5 RETURN IN " + Math.ceil(state.collectiveRemaining) + "s", getWorld().width / 2, 62);
+            // Linha própria abaixo do RECORDE: em y=62 o texto cobria as vidas.
+            ctx.fillText("5/5 RETURN IN " + Math.ceil(state.collectiveRemaining) + "s", getWorld().width / 2, 132);
             ctx.restore();
         }
     }
@@ -1927,6 +1969,13 @@ function reviveONREDGame() {
         gameOverScreen.classList.remove("active");
         gameOverScreen.setAttribute("aria-hidden", "true");
     }
+
+    // O game over interrompe a simulação. Efeitos de controle baseados em
+    // timers podem ficar congelados e manter o multiplicador de movimento em 0.
+    window.ONREDKeyboardController?.reset?.();
+    window.ONREDModeManager?.clearHeldInput?.();
+    window.ONREDPingPong?.clearControlEffects?.();
+    window.ONREDBossSystem?.clearControlEffects?.();
 
     // Reposiciona o jogador, mas não reinicia obstáculos, Boss, fase ou pontuação.
     resetJoystick();
@@ -2169,7 +2218,22 @@ document.addEventListener("visibilitychange", () => {
 });
 
 if (reviveButton) {
-    reviveButton.addEventListener("click", reviveONREDGame);
+    reviveButton.addEventListener("click", async function onReviveButtonClick() {
+        // O revive da Fase 1 é este aqui: nas Fases 2 e 3 o próprio módulo
+        // da fase trata o botão (com o mesmo anúncio recompensado).
+        const available = revivesUsedThisRun < 1 || (bossVictoryReachedThisRun && revivesUsedThisRun < 2);
+        if (gameState !== GAME_STATE.GAME_OVER || !available) return;
+        if (reviveButton.disabled) return;
+        reviveButton.disabled = true;
+        try {
+            const granted = window.ONREDPlaygama && typeof window.ONREDPlaygama.showRewardedAd === "function"
+                ? await window.ONREDPlaygama.showRewardedAd("revive")
+                : true;
+            if (granted) reviveONREDGame();
+        } finally {
+            reviveButton.disabled = false;
+        }
+    });
 }
 
 if (retryButton) {
@@ -2262,3 +2326,52 @@ document.addEventListener(
 resizeCanvas();
 
 loadBestScore();
+
+// Restaura o progresso salvo na Playgama (recordes) ao abrir o jogo:
+// sem isso, o recorde salvo na plataforma não voltava após recarregar.
+// O maior valor entre plataforma e local vence, e os dois lados ficam
+// sincronizados. Fora do Playgama, não faz nada.
+(function restoreProgressFromPlatform() {
+    const bridge = window.ONREDPlaygama;
+    if (!bridge || typeof bridge.initialize !== "function" || typeof bridge.loadProgress !== "function") return;
+    const keys = [
+        "onRedClassicBest",
+        "onRedTrainingPhase1Best",
+        "onRedTrainingPhase2Best",
+        "onRedTrainingPhase3Best"
+    ];
+    bridge.initialize().then(function (ready) {
+        if (!ready) return null;
+        // O objeto window.ONREDPlaygama é trocado após a inicialização:
+        // reler aqui, senão o loadProgress usado seria o do stub inicial
+        // (que sempre resolve null) e nada seria restaurado.
+        const live = window.ONREDPlaygama;
+        if (!live || typeof live.loadProgress !== "function") return null;
+        return live.loadProgress(keys);
+    }).then(function (data) {
+        if (!data) return;
+        const live = window.ONREDPlaygama;
+        let changed = false;
+        keys.forEach(function (key, index) {
+            const platformValue = Math.floor(Number(data[index]) || 0);
+            let localValue = 0;
+            try { localValue = Math.floor(Number(localStorage.getItem(key)) || 0); } catch (_) {}
+            const merged = Math.max(platformValue, localValue);
+            if (merged <= 0) return;
+            if (merged !== localValue) {
+                try { localStorage.setItem(key, String(merged)); } catch (_) {}
+                changed = true;
+            }
+            if (merged > platformValue && live && typeof live.saveProgress === "function") {
+                live.saveProgress(key, String(merged));
+            }
+        });
+        if (changed) {
+            loadBestScore();
+            refreshBestScoreDisplays();
+            if (typeof window.ONREDRefreshRecords === "function") window.ONREDRefreshRecords();
+        }
+    }).catch(function (error) {
+        console.warn("[ON RED] Não foi possível restaurar o progresso da Playgama.", error);
+    });
+})();
