@@ -61,7 +61,12 @@
     reviveButton: document.getElementById("reviveButton"),
     reviveUnavailable: document.getElementById("reviveUnavailable"),
     retryButton: document.getElementById("retryButton"),
-    gameOverMenuButton: document.getElementById("gameOverMenuButton")
+    gameOverMenuButton: document.getElementById("gameOverMenuButton"),
+    victoryScreen: document.getElementById("victoryScreen"),
+    victoryFinalScore: document.getElementById("victoryFinalScore"),
+    victoryBestScore: document.getElementById("victoryBestScore"),
+    victoryRetryButton: document.getElementById("victoryRetryButton"),
+    victoryMenuButton: document.getElementById("victoryMenuButton")
   };
   // Helpers must exist before the initial state evaluates zoneTimer.
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -98,6 +103,7 @@
   function hideAllScreens(){
     hideScreen(ui.pauseScreen);
     hideScreen(ui.gameOverScreen);
+    hideScreen(ui.victoryScreen);
   }
   function updateReviveOffer(){
     const available=state.revivesUsed<1;
@@ -115,8 +121,10 @@
     state.gameOverShown=true;
     updateReviveOffer();
     saveBest();
+    if(window.ONREDPlaygama&&typeof window.ONREDPlaygama.saveLastRun==="function"){window.ONREDPlaygama.saveLastRun({score:Math.floor(state.score),best:Math.floor(state.best),mode:window.ONREDGameMode?.mode||"original",phase:3});}
     if(window.ONREDModeManager)window.ONREDModeManager.saveRunScore(state.score);
     if(window.ONREDSetGameOverTaunt)window.ONREDSetGameOverTaunt();
+    window.ONREDTutorial?.onGameOver?.();
     if(ui.pauseButton)ui.pauseButton.style.display="none";
     hideScreen(ui.pauseScreen);
     if(ui.finalScore)ui.finalScore.textContent=String(window.ONREDModeManager?window.ONREDModeManager.getDisplayScore(state.score):Math.floor(state.score)).padStart(6,"0");
@@ -506,13 +514,28 @@
   function saveBest(){
     if(window.ONREDGameMode?.mode!=="training")return;
     const score=Math.floor(state.score);
-    if(score>state.best){state.best=score;try{localStorage.setItem("onRedTrainingPhase3Best",String(score));}catch(_){}}
+    if(score>state.best){state.best=score;try{localStorage.setItem("onRedTrainingPhase3Best",String(score));}catch(_){}if(window.ONREDPlaygama&&typeof window.ONREDPlaygama.saveProgress==="function"){window.ONREDPlaygama.saveProgress("onRedTrainingPhase3Best",String(score));}}
   }
   function finishVictory(){
     saveBest();
     if(window.ONREDGameMode?.mode==="original"&&window.ONREDModeManager?.handlePhaseVictory){
       if(window.ONREDModeManager.handlePhaseVictory(3,state.score))return;
     }
+    // Treino: a Fase 2 já mostra a tela de vitória compartilhada; a Fase 3
+    // não mostrava nada e travava no celular (só Enter saía). Espelha o
+    // padrão da Fase 2: placar + botões na tela compartilhada.
+    if(ui.pauseButton)ui.pauseButton.style.display="none";
+    if(ui.victoryFinalScore)ui.victoryFinalScore.textContent=String(window.ONREDModeManager?window.ONREDModeManager.getDisplayScore(state.score):Math.floor(state.score)).padStart(6,"0");
+    if(ui.victoryBestScore)ui.victoryBestScore.textContent=String(state.best).padStart(6,"0");
+    const label=ui.victoryScreen?.querySelector(".game-over-label");
+    const title=ui.victoryScreen?.querySelector(".victory-title");
+    const copy=ui.victoryScreen?.querySelector(".victory-copy strong");
+    if(label)label.textContent="FASE 3 CONCLUÍDA";
+    if(title)title.textContent="VOCÊ DERROTOU O BOSS HEXAGONAL.";
+    if(copy)copy.textContent="MODO TREINO · FASE 3 CONCLUÍDA";
+    showScreen(ui.victoryScreen);
+    // O som de vitória já tocou na morte do boss; só para a música do boss.
+    if(window.ONREDAudio)window.ONREDAudio.stopMusic();
   }
   function damage(amount){
     if(state.invuln>0||state.over||state.victory)return;
@@ -1061,8 +1084,8 @@
     if(state.boss){
       const b=state.boss;polygon(b.x,b.y,b.r,6,Math.PI/6,"#168BFF","#8CCBFF");
       for(let i=0;i<4;i++){const a=b.orbit+i*Math.PI/2;const x=b.x+Math.cos(a)*(b.r+20),y=b.y+Math.sin(a)*(b.r+20);ctx.save();ctx.translate(x,y);ctx.rotate(-a);ctx.fillStyle="#58BFFF";ctx.fillRect(-8,-8,16,16);ctx.restore();}
-      ctx.fillStyle="#263648";ctx.fillRect(state.w*.2,18,state.w*.6,8);ctx.fillStyle="#168BFF";ctx.fillRect(state.w*.2,18,state.w*.6*(b.hp/b.max),8);
-      ctx.fillStyle="#FFF";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.fillText("BOSS HEXAGONAL · "+Math.ceil(b.hp),state.w/2,13);
+      ctx.fillStyle="#263648";ctx.fillRect(state.w*.2,51,state.w*.6,10);ctx.fillStyle="#168BFF";ctx.fillRect(state.w*.2,51,state.w*.6*(b.hp/b.max),10);
+      ctx.fillStyle="#FFF";ctx.font="bold 10px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("BOSS HEXAGONAL · "+Math.ceil(b.hp),state.w/2,43);
       for(const m of state.minions){
          polygon(m.x,m.y,m.r,4,Math.PI/4,m.stun>0?"#DDFBFF":(m.electrified?"#00DFFF":"#58BFFF"),"#FFFFFF");
          if(m.stun>0){ctx.save();ctx.strokeStyle="#B8F4FF";ctx.lineWidth=2;ctx.shadowColor="#B8F4FF";ctx.shadowBlur=15;ctx.beginPath();ctx.arc(m.x,m.y,m.r+5,0,Math.PI*2);ctx.stroke();ctx.restore();}
@@ -1086,9 +1109,9 @@
     }
     ctx.beginPath();ctx.arc(state.x,state.y,getPlayerRadius(),0,Math.PI*2);ctx.fillStyle="#FFFFFF";ctx.shadowColor="#FFFFFF";ctx.shadowBlur=18;ctx.fill();ctx.shadowBlur=0;
     for(const p of state.particles){ctx.globalAlpha=clamp(p.t/.35,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);}ctx.globalAlpha=1;
-    ctx.fillStyle="#FFF";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText(String(window.ONREDModeManager?window.ONREDModeManager.getDisplayScore(state.score):Math.floor(state.score)).padStart(6,"0"),state.w/2,48);
+    ctx.fillStyle="#FFF";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText(String(window.ONREDModeManager?window.ONREDModeManager.getDisplayScore(state.score):Math.floor(state.score)).padStart(6,"0"),state.w/2,18);
     // HUD de vida e HP alinhado ao padrão visual da Fase 2.
-    const hudX=22,hudY=64,lifeRadius=7,lifeSpacing=23;
+    const hudX=22,hudY=74,lifeRadius=7,lifeSpacing=23;
     for(let i=0;i<T.maxLives;i++){
       const lifeX=hudX+lifeRadius+i*lifeSpacing;
       ctx.beginPath();ctx.arc(lifeX,hudY,lifeRadius,0,Math.PI*2);
@@ -1135,7 +1158,7 @@
     if(state.boss){const ax=getElectricButtonX(),ay=getElectricButtonY(),ready=state.electricCooldown<=0&&state.lives>1;ctx.beginPath();ctx.arc(ax,ay,27,0,Math.PI*2);ctx.fillStyle=ready?"rgba(255,48,64,.9)":"rgba(75,65,75,.85)";ctx.fill();ctx.strokeStyle="#FFFFFF";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#FFFFFF";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("ϟ",ax,ay);ctx.textBaseline="alphabetic";ctx.font="bold 9px Arial";ctx.fillText(state.lives<=1?"BLOQUEADO":"RAIO · 1 VIDA",ax,ay+43);}
     if(state.mergeMessageTimer>0){ctx.fillStyle="#FF7180";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText(state.mergeMessage||"",state.w/2,state.h-112);}
      if(state.effectMessageTimer>0){ctx.save();ctx.globalAlpha=clamp(state.effectMessageTimer/.35,0,1);ctx.fillStyle="#FFFFFF";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.shadowColor="#58BFFF";ctx.shadowBlur=12;ctx.fillText(state.effectMessage,state.w/2,state.h-136);ctx.restore();}
-    if(state.fullHpMerges>0){ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.fillText("MERGES "+state.fullHpMerges+"/3",14,145);}
+    if(state.fullHpMerges>0){ctx.fillStyle="#FFFFFF";ctx.font="bold 10px Arial";ctx.textAlign="left";ctx.fillText("MERGES "+state.fullHpMerges+"/3",14,155);}
     if(state.victory){
       ctx.fillStyle="rgba(0,0,0,.78)";ctx.fillRect(0,0,state.w,state.h);ctx.textAlign="center";
       ctx.fillStyle="#FFF";ctx.font="900 30px Arial";ctx.fillText("FASE 3 CONCLUÍDA",state.w/2,state.h/2-12);
@@ -1222,8 +1245,23 @@
   bindPhaseThreeAction(ui.pauseRestartButton,launch);
   bindPhaseThreeAction(ui.pauseMenuButton,exit);
   bindPhaseThreeAction(ui.retryButton,launch);
-  bindPhaseThreeAction(ui.reviveButton,reviveGame);
+  bindPhaseThreeAction(ui.reviveButton,async function onReviveButtonClick(){
+    if(!state.active||!state.over||state.revivesUsed>=1)return;
+    if(ui.reviveButton.disabled)return;
+    ui.reviveButton.disabled=true;
+    try{
+      const granted=window.ONREDPlaygama&&typeof window.ONREDPlaygama.showRewardedAd==="function"
+        ?await window.ONREDPlaygama.showRewardedAd("revive")
+        :true;
+      if(granted)reviveGame();
+    }finally{
+      ui.reviveButton.disabled=false;
+    }
+  });
   bindPhaseThreeAction(ui.gameOverMenuButton,exit);
+  // Vitória no Treino: CONTINUAR rejoga a Fase 3; MAIN MENU volta ao menu.
+  bindPhaseThreeAction(ui.victoryRetryButton,launch);
+  bindPhaseThreeAction(ui.victoryMenuButton,exit);
   if(ui.pauseButton){
     ui.pauseButton.addEventListener("click",event=>{
       if(!state.active)return;
