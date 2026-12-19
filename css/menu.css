@@ -709,3 +709,127 @@ body:has(#mainMenu:not(.hidden)) {
     padding: 14px 20px;
   }
 }
+
+
+/* ============================================================
+   NOTEBOOK / DESKTOP · PAINÉIS USAM A LARGURA DA TELA
+   Antes o painel aberto ficava travado em 430px: uma coluna
+   estreita no meio de uma tela larga (ver print do notebook).
+   Mobile (menos de 900px) não muda nada.
+   ============================================================ */
+@media (min-width: 900px) {
+    /* Painel aberto ocupa a largura disponível */
+    #mainMenu > .menu-panel:not(.hidden) {
+        width: min(1080px, calc(100vw - 64px));
+        padding: 28px 32px 32px;
+    }
+
+    /* Fases: 3 cartões empilhados, um embaixo do outro, preenchendo a altura do painel */
+    #mainMenu #phasesPanel {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto repeat(3, minmax(0, 1fr));
+    }
+    /* Conteúdo de cada cartão centralizado na vertical: sem o vão grande
+       entre o título e o botão, nem o vão entre o título do painel e o
+       primeiro cartão (a linha do título agora tem altura automática) */
+    #mainMenu #phasesPanel .phase-card {
+        justify-content: center;
+    }
+
+    /* Recordes: cartões lado a lado em grade */
+    #mainMenu .menu-panel:not(.hidden) {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        align-content: start;
+    }
+    #mainMenu .menu-panel:not(.hidden) > .menu-panel-heading,
+    #mainMenu .menu-panel:not(.hidden) > .menu-panel-note {
+        grid-column: 1 / -1;
+    }
+    #mainMenu .menu-panel:not(.hidden) .phase-card {
+        height: 100%;
+    }
+
+    /* Recordes: cada grupo ocupa a largura toda, cartões em grade */
+    #mainMenu #recordsPanel .record-group {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: auto 1fr;
+        gap: 12px;
+    }
+    #mainMenu #recordsPanel .record-group-title {
+        grid-column: 1 / -1;
+    }
+    /* Grupo com um cartão só (Modo Clássico): o cartão ocupa a largura toda,
+       do mesmo tamanho que o cartão de Ranking Mundial */
+    #mainMenu #recordsPanel .record-group .record-card:only-of-type {
+        grid-column: 1 / -1;
+        height: 100%;
+    }
+    #mainMenu #recordsPanel > .record-upcoming {
+        grid-column: 1 / -1;
+    }
+
+    /* Recordes: os blocos preenchem a altura do painel */
+    #mainMenu #recordsPanel {
+        grid-template-rows: auto 1fr 1fr 1fr;
+        align-content: stretch;
+    }
+
+    /* Controles: um grupo embaixo do outro, preenchendo a altura do painel */
+    #mainMenu #instructionsPanel {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto repeat(2, minmax(0, 1fr));
+    }
+    /* Conteúdo de cada grupo centralizado na vertical */
+    #mainMenu #instructionsPanel .control-group {
+        justify-content: center;
+    }
+
+    /* Configurações: painel compacto, só do tamanho do conteúdo —
+       sem a área vazia embaixo */
+    #mainMenu #settingsPanel {
+        display: flex;
+        flex-direction: column;
+        width: min(640px, calc(100vw - 64px));
+        top: 50%;
+        bottom: auto;
+        transform: translate(-50%, -50%);
+        padding-bottom: 32px;
+        height: auto;
+    }
+}
+
+
+/* ============================================================
+   NOTEBOOK / DESKTOP · TIPOGRAFIA PROPORCIONAL AOS PAINÉIS MAIORES
+   Os cartões cresceram, mas as fontes continuavam do tamanho do
+   celular (9-14px). Aqui elas crescem junto com o painel.
+   Mobile (menos de 900px) não muda nada.
+   ============================================================ */
+@media (min-width: 900px) {
+    #mainMenu .menu-panel:not(.hidden) .menu-panel-heading h2 { font-size: clamp(26px, 2.6vw, 34px); }
+    #mainMenu .menu-panel:not(.hidden) .menu-kicker { font-size: 11px; letter-spacing: 4px; }
+    #mainMenu .menu-panel:not(.hidden) .phase-number,
+    #mainMenu .menu-panel:not(.hidden) .phase-status { font-size: 12px; }
+    #mainMenu .menu-panel:not(.hidden) .phase-card h3 { font-size: 20px; }
+    #mainMenu .menu-panel:not(.hidden) .phase-card p { font-size: 14px; line-height: 1.6; }
+    #mainMenu .menu-panel:not(.hidden) .phase-mode-actions .menu-button { min-height: 56px; font-size: 14px; }
+    #mainMenu .menu-panel:not(.hidden) .menu-panel-note { font-size: 13px; }
+    #mainMenu .menu-panel:not(.hidden) .score-label { font-size: 12px; }
+    #mainMenu #recordsPanel .record-group-title { font-size: 13px; }
+    #mainMenu #recordsPanel .record-group .record-value { font-size: clamp(36px, 4vw, 52px); }
+    #mainMenu #recordsPanel .record-group .record-caption { font-size: 13px; }
+    #mainMenu #recordsPanel > .record-upcoming strong { font-size: 24px; }
+    #mainMenu .menu-panel:not(.hidden) .control-group h3 { font-size: 13px; }
+    #mainMenu .menu-panel:not(.hidden) .control-row { font-size: 14px; }
+    #mainMenu .menu-panel:not(.hidden) .control-row kbd,
+    #mainMenu .menu-panel:not(.hidden) .control-row .control-icon { font-size: 13px; min-width: 34px; min-height: 34px; }
+    #mainMenu .menu-panel:not(.hidden) .setting-row label { font-size: 14px; }
+    #mainMenu .menu-panel:not(.hidden) .setting-row p { font-size: 13px; }
+    #mainMenu .menu-panel:not(.hidden) .setting-row strong { font-size: 26px; }
+    #mainMenu .menu-panel:not(.hidden) .setting-select { font-size: 13px; min-height: 48px; }
+    #mainMenu .menu-panel:not(.hidden) .setting-scale { font-size: 11px; }
+}

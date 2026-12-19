@@ -601,6 +601,12 @@
         if (electrifiedTimer === 0) { stunTimer = 0; nextStunIn = 0; }
     }
 
+    function clearControlEffects() {
+        electrifiedTimer = 0;
+        stunTimer = 0;
+        nextStunIn = 0;
+    }
+
     function getControlMultiplier() { return stunTimer > 0 ? 0 : 1; }
 
     function updateElectric(deltaTime, player, health, collision, arena) {
@@ -905,12 +911,12 @@
     // HUD de combate: faixa compacta acima do chefe. Nenhuma constante aqui
     // altera movimento, tamanho, dano ou balanceamento do Boss.
     const HUD_WIDE_MIN_WIDTH = 520;  // telas estreitas usam barra compacta
-    const HUD_BAR_PREFERRED_Y = 58;
-    const HUD_BAR_HEIGHT = 8;
+    const HUD_BAR_PREFERRED_Y = 51;
+    const HUD_BAR_HEIGHT = 10;
     const HUD_BLOCK_TOP = 13;    // titulo acima da barra
     const HUD_BLOCK_BOTTOM = 20; // leitura de HP abaixo da barra
     const HUD_GAP_ABOVE_BOSS = 8;
-    const HUD_MIN_BAR_Y = 44;    // nao invade a pontuacao central
+    const HUD_MIN_BAR_Y = 49;    // nao invade a pontuacao central
 
     function getBossTop() {
         return Number.isFinite(boss.y) && Number.isFinite(boss.size)
@@ -937,8 +943,8 @@
         const width = Math.max(120, canvas.width - 24);
         const x = (canvas.width - width) / 2;
         const height = 10;
-        let y = Math.min(42, bossTop - height - 4);
-        if (!Number.isFinite(y) || y < 36) {
+        let y = Math.min(51, bossTop - height - 4);
+        if (!Number.isFinite(y) || y < 49) {
             // Sem faixa livre no topo (ex.: celular deitado): borda inferior.
             y = canvas.height - height - 2;
         }
@@ -997,10 +1003,14 @@
 
         drawHudBar(ctx, layout, ratio);
 
+        // HP dentro da barra (como no modo compacto): abaixo dela ficam as vidas.
         ctx.fillStyle = "#FFFFFF";
-        ctx.font = "bold 9px Arial";
-        ctx.textBaseline = "top";
-        ctx.fillText(hpText + " HP", canvas.width / 2, y + height + 3);
+        ctx.font = "bold 8px Arial";
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "right";
+        ctx.shadowColor = "#000000";
+        ctx.shadowBlur = 3;
+        ctx.fillText(hpText + " HP", x + width - 6, y + height / 2);
         ctx.restore();
     }
 
@@ -1041,7 +1051,8 @@
         configure,
         setDifficulty,
         getDifficulty,
-        getControlMultiplier
+        getControlMultiplier,
+        clearControlEffects
     };
 
     if (typeof module !== "undefined" && module.exports) {

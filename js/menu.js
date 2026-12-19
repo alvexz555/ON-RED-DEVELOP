@@ -5,7 +5,7 @@
 (() => {
     "use strict";
     const $ = id => document.getElementById(id);
-    const panels = ["phasesPanel", "cutscenesPanel", "finalPanel", "recordsPanel", "instructionsPanel", "settingsPanel"].map($).filter(Boolean);
+    const panels = ["phasesPanel", "recordsPanel", "instructionsPanel", "settingsPanel"].map($).filter(Boolean);
     const home = $("menuHome");
     let globalBackButton = null;
     const container = $("mainMenu");
@@ -62,6 +62,7 @@
             if (elements[key]) elements[key].textContent = scores[key];
         });
     }
+    window.ONREDRefreshRecords = refreshRecords;
     function readVolume() {
         try {
             const saved = Number(localStorage.getItem(VOLUME_KEY));
@@ -159,6 +160,9 @@
         const best = Math.max(readClassicBest(), score);
         campaign.best = best;
         try { localStorage.setItem(CLASSIC_BEST_KEY, String(best)); } catch (_) {}
+        if (window.ONREDPlaygama && typeof window.ONREDPlaygama.saveProgress === "function") {
+            window.ONREDPlaygama.saveProgress(CLASSIC_BEST_KEY, String(best));
+        }
         return best;
     }
     function getDisplayScore(localScore) {
@@ -174,6 +178,10 @@
         const liveCheckpoint = Math.floor(total / 100) * 100;
         if (liveCheckpoint > campaign.best) return saveClassicBest(liveCheckpoint);
         return campaign.best;
+    }
+    function clearHeldInput() {
+        heldKeys.clear();
+        if (campaign) campaign.touchVector = null;
     }
     function getHeldKeys() { return Array.from(heldKeys); }
     function getHeldVector() {
@@ -223,6 +231,23 @@
     }
 
     let phaseTransitionLocked = false;
+    // Botão "PULAR CENA" com o mesmo visual da cutscene final
+    // (bossFinalCutscene.js). Os overlays de transição têm
+    // pointer-events:none no CSS, então o botão precisa de
+    // pointer-events:auto e z-index próprios para ser clicável.
+    function createSkipButton(onSkip) {
+        const skip = document.createElement("button");
+        skip.type = "button";
+        skip.textContent = "PULAR CENA";
+        skip.style.cssText = "position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));padding:13px 18px;border:1px solid rgba(255,255,255,.35);border-radius:7px;background:rgba(8,11,18,.8);color:#fff;font:800 11px Arial;letter-spacing:1.5px;pointer-events:auto;z-index:5;cursor:pointer;";
+        skip.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            onSkip();
+        });
+        return skip;
+    }
+
     function playPhaseOneToTwoCutscene(nextPhase, mode) {
         const overlay = $("phaseTransition");
         if (!overlay) {
@@ -233,18 +258,29 @@
         overlay.classList.remove("is-revealing");
         overlay.classList.add("is-active");
         overlay.setAttribute("aria-hidden", "false");
-        // Mantém o último quadro vivo sob a cena. O runtime só é encerrado
-        // depois da transformação, evitando limpar o canvas no primeiro frame.
-        window.setTimeout(() => {
+        let finished = false;
+        let timer = 0;
+        let revealTimer = 0;
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            window.clearTimeout(timer);
+            window.clearTimeout(revealTimer);
+            if (skipButton.parentNode) skipButton.parentNode.removeChild(skipButton);
             if (window.ONREDMainGame) window.ONREDMainGame.exit();
             startMode(mode, nextPhase, true);
             overlay.classList.add("is-revealing");
-            window.setTimeout(() => {
+            revealTimer = window.setTimeout(() => {
                 overlay.classList.remove("is-active", "is-revealing");
                 overlay.setAttribute("aria-hidden", "true");
                 phaseTransitionLocked = false;
             }, 900);
-        }, 9000);
+        };
+        const skipButton = createSkipButton(finish);
+        overlay.appendChild(skipButton);
+        // Mantém o último quadro vivo sob a cena. O runtime só é encerrado
+        // depois da transformação, evitando limpar o canvas no primeiro frame.
+        timer = window.setTimeout(finish, 9000);
     }
 
     function playPhaseTwoToThreeCutscene(nextPhase, mode) {
@@ -258,43 +294,29 @@
         overlay.classList.remove("is-revealing");
         overlay.classList.add("is-active");
         overlay.setAttribute("aria-hidden", "false");
-        // A cena é independente da transição da Fase 1. O runtime da Fase 2
-        // permanece visível até o teleporte terminar, evitando limpar o canvas.
-        window.setTimeout(() => {
+        let finished = false;
+        let timer = 0;
+        let revealTimer = 0;
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            window.clearTimeout(timer);
+            window.clearTimeout(revealTimer);
+            if (skipButton.parentNode) skipButton.parentNode.removeChild(skipButton);
             if (window.ONREDPhase2Game) window.ONREDPhase2Game.exit();
             startMode(mode, nextPhase, true);
             overlay.classList.add("is-revealing");
-            window.setTimeout(() => {
+            revealTimer = window.setTimeout(() => {
                 overlay.classList.remove("is-active", "is-revealing");
                 overlay.setAttribute("aria-hidden", "true");
                 phaseTransitionLocked = false;
             }, 900);
-        }, 17500);
-    }
-
-    function playCutscenePreview(phase) {
-        if (phaseTransitionLocked) return;
-        const overlay = $(phase === 1 ? "phaseTransition" : "phaseTwoToThreeTransition");
-        if (!overlay) {
-            showRuntimeError("A cutscene selecionada não foi encontrada.");
-            return;
-        }
-        phaseTransitionLocked = true;
-        showMenu();
-        closePanels();
-        overlay.classList.remove("is-revealing");
-        overlay.classList.add("is-active");
-        overlay.setAttribute("aria-hidden", "false");
-        // Prévia isolada: não inicia fases, não altera campanha nem recordes.
-        window.setTimeout(() => {
-            overlay.classList.add("is-revealing");
-            window.setTimeout(() => {
-                overlay.classList.remove("is-active", "is-revealing");
-                overlay.setAttribute("aria-hidden", "true");
-                phaseTransitionLocked = false;
-                openPanel("cutscenesPanel");
-            }, 900);
-        }, 17500);
+        };
+        const skipButton = createSkipButton(finish);
+        overlay.appendChild(skipButton);
+        // A cena é independente da transição da Fase 1. O runtime da Fase 2
+        // permanece visível até o teleporte terminar, evitando limpar o canvas.
+        timer = window.setTimeout(finish, 17500);
     }
 
     function handlePhaseVictory(phase, phaseScore = 0) {
@@ -343,38 +365,6 @@
         startMode(selected.mode, nextPhase, true);
         return true;
     }
-    function playFinalBossCutscenePreview() {
-        phaseTransitionLocked = false;
-        if (!window.ONREDBossCutscenePreview || typeof window.ONREDBossCutscenePreview.play !== "function") {
-            showRuntimeError("A cutscene final não foi carregada.");
-            return;
-        }
-        closePanels();
-        hideMenu();
-        const started = window.ONREDBossCutscenePreview.play(() => {
-            phaseTransitionLocked = false;
-            showMenu();
-            openPanel("cutscenesPanel");
-        });
-        if (started === false) {
-            phaseTransitionLocked = false;
-            showRuntimeError("A cutscene já está em execução. Feche a cena atual antes de iniciar outra.");
-            return;
-        }
-        phaseTransitionLocked = true;
-    }
-
-    function playFinalEndingPreview() {
-        phaseTransitionLocked = false;
-        if (!window.ONREDFinalEnding || typeof window.ONREDFinalEnding.show !== "function") {
-            showRuntimeError("A tela final não foi carregada.");
-            return;
-        }
-        closePanels();
-        hideMenu();
-        window.ONREDFinalEnding.show();
-    }
-
     function initialize() {
         if (!container || !home) {
             console.error("[ON RED] Estrutura do menu não encontrada.");
@@ -400,12 +390,6 @@
         bindMenuAction("phaseTwoTrainingButton", () => startMode("training", 2));
         bindMenuAction("phaseThreeTrainingButton", () => startMode("training", 3));
         bindMenuAction("phasesButton", () => openPanel("phasesPanel"));
-        bindMenuAction("cutscenesButton", () => { phaseTransitionLocked = false; openPanel("cutscenesPanel"); });
-        bindMenuAction("previewCutsceneOneButton", () => playCutscenePreview(1));
-        bindMenuAction("previewCutsceneTwoButton", () => playCutscenePreview(2));
-        bindMenuAction("previewFinalBossCutsceneButton", playFinalBossCutscenePreview);
-        bindMenuAction("finalButton", () => openPanel("finalPanel"));
-        bindMenuAction("previewFinalEndingButton", playFinalEndingPreview);
         $("recordsButton")?.addEventListener("click", () => openPanel("recordsPanel"));
         $("instructionsButton")?.addEventListener("click", () => openPanel("instructionsPanel"));
         $("settingsButton")?.addEventListener("click", () => openPanel("settingsPanel"));
@@ -462,7 +446,7 @@
         }
         showMenu();
     }
-    window.ONREDModeManager = { handlePhaseVictory, startMode, getDisplayScore, saveRunScore, getClassicBest: readClassicBest, getCampaign: () => campaign ? { ...campaign } : null, consumeLaunch, getHeldKeys, getHeldVector, getTouchVector, updateLiveRunScore };
+    window.ONREDModeManager = { handlePhaseVictory, startMode, getDisplayScore, saveRunScore, getClassicBest: readClassicBest, getCampaign: () => campaign ? { ...campaign } : null, consumeLaunch, getHeldKeys, getHeldVector, getTouchVector, clearHeldInput, updateLiveRunScore };
     window.ONREDMenu = { initialize, showMenu, hideMenu, refreshRecords };
     initialize();
 })();

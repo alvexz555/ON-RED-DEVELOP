@@ -11,15 +11,16 @@
 
     <meta name="theme-color" content="#080B12">
 
-    <!-- PLAYGAMA BRIDGE SDK -->
-    <script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>
+    <!-- PLAYGAMA BRIDGE SDK: carregado de forma assíncrona por js/playgamaBridge.js.
+         O script antigo aqui no <head> bloqueava a renderização da página
+         até o CDN da Playgama responder. -->
 
     <meta name="description" content="ON RED - Arcade Survival">
 
     <title>ON RED</title>
 
     <!-- GLOBAL STYLES -->
-    <link rel="stylesheet" href="./css/style.css?v=20261206-desktop-responsive-v1">
+    <link rel="stylesheet" href="./css/style.css?v=20261219-tutorial-content-v5">
 
     <!-- MENU STYLES -->
     <link rel="stylesheet" href="./css/menu.css?v=20261206-desktop-original-larger-v2">
@@ -110,43 +111,16 @@
             </header>
             <section class="menu-actions" aria-label="Menu principal">
                 <button type="button" id="playButton" class="menu-button play-button"><span>MODO CLÁSSICO</span><span class="button-arrow">›</span></button>
-                <button type="button" id="phasesButton" class="menu-button">FASES</button>
-                <button type="button" id="cutscenesButton" class="menu-button">CUTSCENES · TESTE</button>
-                <button type="button" id="finalButton" class="menu-button">FINAL · TESTE</button>
+                <button type="button" id="phasesButton" class="menu-button">FASES ÚNICAS</button>
                 <button type="button" id="recordsButton" class="menu-button">RECORDES</button>
+                <button type="button" id="tutorialMenuButton" class="menu-button">TUTORIAL DE APRENDIZADO</button>
                 <button type="button" id="instructionsButton" class="menu-button">INSTRUÇÕES E CONTROLES</button>
                 <button type="button" id="settingsButton" class="menu-button settings-button">CONFIGURAÇÕES</button>
             </section>
-            <div class="menu-best-preview"><span class="score-label">SEU RECORDE</span><strong id="bestScore" class="score-value">000000</strong></div>
+            <div class="menu-best-preview"><span class="score-label">SEU MAIOR RECORDE</span><strong id="bestScore" class="score-value">000000</strong></div>
             <footer class="menu-footer"><span>ARCADE SURVIVAL</span><span>ON RED · V3.0</span></footer>
         </div>
 
-        <section id="cutscenesPanel" class="menu-panel hidden" aria-labelledby="cutscenesTitle">
-            <div class="menu-panel-heading"><span class="menu-kicker">FERRAMENTA TEMPORÁRIA</span><h2 id="cutscenesTitle">GALERIA DE CUTSCENES</h2></div>
-            <article class="phase-card phase-available">
-                <div><span class="phase-number">TRANSIÇÃO 01</span><h3>SOBRECARGA</h3><p>Assista à transformação da Fase 1 para a Fase 2.</p></div>
-                <div class="phase-mode-actions"><button type="button" id="previewCutsceneOneButton" class="menu-button play-button">ASSISTIR CUTSCENE</button></div>
-            </article>
-            <article class="phase-card phase-available">
-                <div><span class="phase-number">TRANSIÇÃO 02</span><h3>SUCÇÃO</h3><p>Assista à transição da Fase 2 para a Fase 3.</p></div>
-                <div class="phase-mode-actions"><button type="button" id="previewCutsceneTwoButton" class="menu-button play-button">ASSISTIR CUTSCENE</button></div>
-            </article>
-            <article class="phase-card phase-available">
-                <div><span class="phase-number">FINAL · FASE 03</span><h3>A QUEDA DO BOSS</h3><p>Assista à cutscene final da campanha.</p></div>
-                <div class="phase-mode-actions"><button type="button" id="previewFinalBossCutsceneButton" class="menu-button play-button">ASSISTIR CUTSCENE FINAL</button></div>
-            </article>
-            <p class="menu-panel-note">Prévia de desenvolvimento. Não altera progresso, pontuação ou recordes. Será removida antes do lançamento.</p>
-            <button type="button" class="menu-button menu-back" data-menu-back>VOLTAR</button>
-        </section>
-
-        <section id="finalPanel" class="menu-panel hidden" aria-labelledby="finalTitle">
-            <div class="menu-panel-heading"><span class="menu-kicker">ENCERRAMENTO</span><h2 id="finalTitle">TELA FINAL</h2></div>
-            <article class="phase-card phase-available">
-                <div><span class="phase-number">ON RED · FINAL</span><h3>OBRIGADO POR APOIAR!</h3><p>Teste a animação de encerramento e os botões da tela final, sem iniciar nenhuma cutscene.</p></div>
-                <div class="phase-mode-actions"><button type="button" id="previewFinalEndingButton" class="menu-button play-button">TESTAR TELA FINAL</button></div>
-            </article>
-            <button type="button" class="menu-button menu-back" data-menu-back>VOLTAR</button>
-        </section>
 
         <section id="phasesPanel" class="menu-panel hidden" aria-labelledby="phasesTitle">
             <div class="menu-panel-heading"><span class="menu-kicker">PROGRESSÃO</span><h2 id="phasesTitle">SELECIONE UMA FASE</h2></div>
@@ -342,7 +316,7 @@
                     VOCÊ SOBREVIVEU.<br>MAS ISSO NÃO ACABOU.
                 </h1>
                 <div class="victory-copy">
-                    <strong>ATÉ ONDE VOCÊ CHEGA?.</strong>
+                    <strong>ATÉ ONDE VOCÊ CHEGA?</strong>
                 </div>
                 <span class="game-over-line"></span>
             </div>
@@ -392,6 +366,45 @@
 
                 </div>
 
+    </section>
+
+
+    <!-- ON RED · TUTORIAL DE APRENDIZADO -->
+    <section id="onRedTutorial" class="onred-tutorial" aria-hidden="true" hidden>
+        <div class="tutorial-shell">
+            <header class="tutorial-header">
+                <div class="game-over-logo">ON <span>RED</span></div>
+                <span class="tutorial-kicker">CENTRAL DE TREINAMENTO</span>
+            </header>
+            <div id="tutorialPrompt" class="tutorial-prompt" hidden>
+                <span class="tutorial-kicker">TERCEIRA DERROTA</span>
+                <h2>QUER JOGAR NO MODO FÁCIL?</h2>
+                <p>Veja o tutorial e conheça as mecânicas do ON RED.</p>
+                <button type="button" id="tutorialPromptRead" class="tutorial-secondary">LER TUTORIAL</button>
+                <button type="button" id="tutorialPromptYes" class="tutorial-primary">JOGAR TUTORIAL</button>
+                <button type="button" id="tutorialPromptNo" class="tutorial-secondary">NÃO, EU SEI O QUE ESTOU FAZENDO.</button>
+            </div>
+            <div id="tutorialDevelopmentNotice" class="tutorial-prompt tutorial-development-notice" hidden>
+                <span class="tutorial-kicker">MODO DE JOGO</span>
+                <h2>TUTORIAL EM DESENVOLVIMENTO</h2>
+                <p>O tutorial jogável ainda está sendo desenvolvido. Por enquanto, você pode consultar o tutorial escrito.</p>
+                <button type="button" id="tutorialNoticeBack" class="tutorial-primary">VOLTAR</button>
+            </div>
+            <div id="tutorialLesson" class="tutorial-lesson">
+                <div class="tutorial-step-meta"><span id="tutorialStep">01 / 06</span><span>APRENDA A SOBREVIVER</span></div>
+                <h2 id="tutorialTitle">MOVIMENTAÇÃO</h2>
+                <div id="tutorialDemo" class="tutorial-demo" aria-hidden="true">
+                    <span class="tutorial-player"></span><span class="tutorial-target tutorial-target-one"></span><span class="tutorial-target tutorial-target-two"></span>
+                </div>
+                <p id="tutorialText"></p>
+                <div class="tutorial-progress"><span id="tutorialProgress"></span></div>
+                <div class="tutorial-controls">
+                    <button type="button" id="tutorialBack" class="tutorial-secondary">VOLTAR</button>
+                    <button type="button" id="tutorialNext" class="tutorial-primary">PRÓXIMO</button>
+                </div>
+                <button type="button" id="tutorialExit" class="tutorial-exit">PULAR TUTORIAL</button>
+            </div>
+        </div>
     </section>
 
     <!-- GAME PHYSICS -->
@@ -456,6 +469,9 @@
 
     <!-- FINAL CAMPAIGN ENDING -->
     <script src="./js/finalEnding.js?v=20261205-ending-sequence-v1"></script>
+
+    <!-- ON RED · TUTORIAL -->
+    <script src="./js/tutorial.js?v=20261219-tutorial-dev-notice-v1"></script>
 
 </body>
 </html>

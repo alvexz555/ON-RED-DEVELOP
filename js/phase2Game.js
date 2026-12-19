@@ -95,6 +95,7 @@
     effects: { gravity: 0, ghost: 0, invert: 0, freeze: 0 },
     gravityPoint: null, pingPongs: [],
     invuln: 0, x: 0, y: 0, vx: 0, vy: 0, knockbackTime: 0, dashEffectRolled: false, shieldHitsRemaining: 0, last: 0,
+    lastDirX: 0, lastDirY: -1,
     saws: [], zones: [], merges: [], lasers: [], laserTimer: 3.2,
     sawSpawnTimer: 0, sawRestTimer: 0, sawRoleIndex: 0, zoneTimer: 1, mergeTimer: 3,
     boss: null, pointer: null, pointerId: null,
@@ -227,6 +228,8 @@
     state.y = getWorldHeight() / 2;
     state.vx = 0;
     state.vy = 0;
+    state.lastDirX = 0;
+    state.lastDirY = -1;
     state.knockbackTime = 0;
     state.saws = [];
     state.zones = [];
@@ -286,7 +289,12 @@
     const score = Math.floor(state.score);
     if (score <= state.best) return;
     state.best = score;
-    try { localStorage.setItem("onRedTrainingPhase2Best", String(score)); } catch (_) {}
+    try { localStorage.setItem("onRedTrainingPhase2Best", String(score)); }
+    catch (error) { console.warn("[ON RED] Não foi possível salvar o recorde local da Fase 2.", error); }
+    if (window.ONREDPlaygama && typeof window.ONREDPlaygama.saveProgress === "function") {
+      window.ONREDPlaygama.saveProgress("onRedTrainingPhase2Best", String(score));
+    }
+    if (typeof window.ONREDRefreshRecords === "function") window.ONREDRefreshRecords();
   }
 
   function updateReviveOffer() {
@@ -311,9 +319,19 @@
     state.gameOverShown = true;
     resetJoystick();
     saveBestScore();
+    // Registro da partida na Playgama (garante um save por partida, mesmo sem novo recorde).
+    if (window.ONREDPlaygama && typeof window.ONREDPlaygama.saveLastRun === "function") {
+      window.ONREDPlaygama.saveLastRun({
+        score: Math.floor(state.score),
+        best: Math.floor(state.best),
+        mode: window.ONREDGameMode?.mode || "original",
+        phase: 2
+      });
+    }
     if (window.ONREDModeManager) window.ONREDModeManager.saveRunScore(state.score);
     if (window.ONREDSetGameOverTaunt) window.ONREDSetGameOverTaunt();
     updateReviveOffer();
+    window.ONREDTutorial?.onGameOver?.();
     if (ui.pauseButton) ui.pauseButton.style.display = "none";
     hideScreen(ui.pauseScreen);
     if (ui.finalScore) ui.finalScore.textContent = String(window.ONREDModeManager ? window.ONREDModeManager.getDisplayScore(state.score) : Math.floor(state.score)).padStart(6, "0");
@@ -400,12 +418,20 @@
     state.invuln = 2;
     state.x = clamp(getWorldWidth() / 2, TUNING.playerRadius, getWorldWidth() - TUNING.playerRadius);
     state.y = clamp(getWorldHeight() / 2, TUNING.playerRadius, getWorldHeight() - TUNING.playerRadius);
+    // O Game Over pausa os timers dos efeitos. Limpar todos eles evita
+    // voltar com inversão, gravidade ou qualquer estado residual de controle.
     state.vx = 0;
     state.vy = 0;
     state.knockbackTime = 0;
-    resetJoystick();
+    state.effects = { gravity: 0, ghost: 0, invert: 0, freeze: 0 };
+    state.gravityPoint = null;
+    state.pingPongs = [];
     state.dashTime = 0;
+    state.dashCharged = false;
+    state.dashEffectRolled = false;
+    resetJoystick();
     keys.clear();
+    window.ONREDModeManager?.clearHeldInput?.();
     state.last = 0;
     updateReviveOffer();
     hideScreen(ui.gameOverScreen);
@@ -452,11 +478,16 @@
     if (ui.mainMenu) ui.mainMenu.classList.remove("hidden");
   }
 
+  // Faixa livre do HUD: a mensagem central termina em y≈179 e a maior serra
+  // tem raio 25 — com o centro em y>=205, nenhuma serra cobre score, vidas,
+  // HP, energia, recorde ou mensagem.
+  const HUD_SAFE_TOP = 205;
+
   function spawnSaw() {
     const side = Math.floor(Math.random() * 4);
     const pad = TUNING.sawRadius + 8;
     const x = side === 0 ? pad : side === 1 ? getWorldWidth() - pad : rand(pad, getWorldWidth() - pad);
-    const y = side === 2 ? pad : side === 3 ? getWorldHeight() - pad : rand(pad, getWorldHeight() - pad);
+    const y = side === 2 ? HUD_SAFE_TOP : side === 3 ? getWorldHeight() - pad : rand(HUD_SAFE_TOP, getWorldHeight() - pad);
     const roleOrder = ["chase", "intercept", "chase", "flank", "chase", "intercept", "chase", "flank", "chase", "intercept"];
     const roleIndex = state.sawRoleIndex++ % roleOrder.length;
     state.saws.push({
@@ -730,8 +761,10 @@
       state.vx = state.vx / length * 760;
       state.vy = state.vy / length * 760;
     } else {
-      state.vx = 0;
-      state.vy = -760;
+      // Parado: usa a última direção apontada. Cima só vale antes de
+      // o jogador se mover pela primeira vez na partida.
+      state.vx = state.lastDirX * 760;
+      state.vy = state.lastDirY * 760;
     }
     state.invuln = Math.max(state.invuln, TUNING.dashDuration + 0.08);
     return true;
@@ -862,6 +895,9 @@
         const length = Math.hypot(dx, dy) || 1;
         saw.x += dx / length * saw.speed * dt;
         saw.y += dy / length * saw.speed * dt;
+        // HUD_SAFE_TOP protege apenas o ponto de nascimento. Durante a perseguição,
+        // a serra pode atravessar toda a arena, inclusive a faixa superior.
+        saw.y = clamp(saw.y, saw.r, getWorldHeight() - saw.r);
       }
       const collisionRadius = saw.r + TUNING.playerRadius +
         (dashActiveThisFrame && state.dashCharged ? TUNING.chargedDashReach : 0);
@@ -903,11 +939,23 @@
           const b = state.saws[j];
           if (b.hp <= 0) continue;
           const dx = b.x - a.x, dy = b.y - a.y;
-          const length = Math.hypot(dx, dy) || 0.001;
-          const min = a.r + b.r + 16;
+          let length = Math.hypot(dx, dy);
+          // Duas serras podem nascer exatamente sobrepostas. Sem direção de
+          // separação, dx=dy=0 produz empurrão nulo e elas ficam travadas.
+          let nx, ny;
+          if (length < 0.001) {
+            const angle = ((i + 1) * 2.399963229728653 + (j + 1) * 0.7548776662466927) % (Math.PI * 2);
+            nx = Math.cos(angle);
+            ny = Math.sin(angle);
+            length = 0.001;
+          } else {
+            nx = dx / length;
+            ny = dy / length;
+          }
+          // Mantém uma folga real para o jogador atravessar entre duas serras.
+          const min = a.r + b.r + TUNING.playerRadius * 2 + 10;
           if (length < min) {
             const push = (min - length) * 0.55;
-            const nx = dx / length, ny = dy / length;
             a.x = clamp(a.x - nx * push, a.r, getWorldWidth() - a.r);
             a.y = clamp(a.y - ny * push, a.r, getWorldHeight() - a.r);
             b.x = clamp(b.x + nx * push, b.r, getWorldWidth() - b.r);
@@ -1159,6 +1207,11 @@
     }
     if (state.effects.invert > 0) { ix *= -1; iy *= -1; }
     const inputLength = Math.hypot(ix, iy) || 1;
+    // Guarda a última direção apontada: o DASH parado usa ela em vez de ir sempre para cima.
+    if (Math.hypot(ix, iy) > 0) {
+      state.lastDirX = ix / inputLength;
+      state.lastDirY = iy / inputLength;
+    }
     if (!dashActiveThisFrame && state.knockbackTime <= 0) {
       state.vx = (ix / inputLength) * TUNING.playerSpeed;
       state.vy = (iy / inputLength) * TUNING.playerSpeed;
@@ -1383,7 +1436,7 @@
 
   function drawHealthHUD() {
     const x = 22;
-    const y = 64;
+    const y = 74;
     const lifeRadius = 7;
     const spacing = 23;
     for (let i = 0; i < TUNING.maxLives; i++) {
@@ -1636,14 +1689,16 @@
         ctx.restore();
       }
       drawSawShape(boss.x, boss.y, boss.r, boss.angle, 32, true);
+      // Título e barra com folga: antes o título encostava no topo da barra.
       ctx.fillStyle = "#263648";
-      ctx.fillRect(w * 0.2, 20, w * 0.6, 8);
+      ctx.fillRect(w * 0.2, 51, w * 0.6, 10);
       ctx.fillStyle = "#168BFF";
-      ctx.fillRect(w * 0.2, 20, w * 0.6 * (boss.hp / boss.maxHP), 8);
+      ctx.fillRect(w * 0.2, 51, w * 0.6 * (boss.hp / boss.maxHP), 10);
       ctx.fillStyle = "#FFFFFF";
       ctx.font = "bold 11px Arial";
       ctx.textAlign = "center";
-      ctx.fillText("SERRA GIGANTE", w / 2, 15);
+      ctx.textBaseline = "middle";
+      ctx.fillText("SERRA GIGANTE", w / 2, 43);
     }
 
     // Pulso no ponto de ricochete para comunicar a mudança de direção.
@@ -1826,7 +1881,9 @@
       ctx.textBaseline = "middle";
       ctx.font = "bold 13px Arial";
       ctx.fillStyle = "#FFFFFF";
-      ctx.fillText(state.message, w / 2, h * 0.17);
+      // Linha própria abaixo do RECORDE (148): antes a mensagem era desenhada
+      // em h*0.17, por cima das linhas de HP/energia/recorde do HUD.
+      ctx.fillText(state.message, w / 2, 172);
     }
 
 // Game Over usa a tela HTML compartilhada da Fase 1.
@@ -1920,7 +1977,21 @@
   bindPhaseTwoAction(ui.resumeButton, resumeGame);
   bindPhaseTwoAction(ui.pauseRestartButton, launch);
   bindPhaseTwoAction(ui.pauseMenuButton, exit);
-  bindPhaseTwoAction(ui.reviveButton, reviveGame);
+  bindPhaseTwoAction(ui.reviveButton, async function onReviveButtonClick() {
+    const available = state.revivesUsed < 1 ||
+      (state.bossDefeated && state.revivesUsed < 2);
+    if (!state.active || !state.over || !available) return;
+    if (ui.reviveButton.disabled) return;
+    ui.reviveButton.disabled = true;
+    try {
+      const granted = window.ONREDPlaygama && typeof window.ONREDPlaygama.showRewardedAd === "function"
+        ? await window.ONREDPlaygama.showRewardedAd("revive")
+        : true;
+      if (granted) reviveGame();
+    } finally {
+      ui.reviveButton.disabled = false;
+    }
+  });
   bindPhaseTwoAction(ui.retryButton, launch);
   bindPhaseTwoAction(ui.gameOverMenuButton, exit);
   bindPhaseTwoAction(ui.victoryRetryButton, continueAfterBoss);
